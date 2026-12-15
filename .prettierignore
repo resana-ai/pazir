@@ -1,0 +1,42 @@
+pnpm-lock.yaml
+**/.next
+**/coverage
+**/playwright-report
+**/test-results
+**/storybook-static
+**/.lighthouseci
+.venv
+.schemathesis
+
+# generated: compared byte-for-byte with their generators in CI
+apps/api/openapi.json
+apps/*/src/lib/api/schema.d.ts
+contracts/events
+
+# vendored, formatted and checked upstream (ADR 0002)
+packages/ui
+deploy/helm/resana-service
+# vendored unchanged from Resana Core (platform/core); formatted by its own repository
+platform
+
+docs/media
+deploy/helm/**/templates
+
+# The Core guide generators own the public reader, architecture and manuals.
+/docs/explore.html
+/docs/architecture/explore.html
+/docs/architecture/system.json
+/apps/web/public/reference/
+/apps/web/src/components/feature-chapters.ts
+/README.md
+/docs/architecture/render.md
+/docs/guide/en/
+/docs/guide/fa/
+
+# Generated settings, catalogue and manifest tables.
+/DEVELOPMENT.md
+/docs/agent-actions.md
+/deploy/resana/product.yaml
+
+# product spec, kept verbatim
+docs/product.md
