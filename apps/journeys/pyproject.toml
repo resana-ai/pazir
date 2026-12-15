@@ -1,0 +1,21 @@
+[project]
+name = "pazira-journeys"
+version = "0.1.0"                       # release-please bumps it
+description = "pazira journeys worker: durable onboarding timers, queued renders, bulk sends and exports, the outbox relay and event consumers."
+requires-python = ">=3.14"
+dependencies = [
+  "pazira-api",
+  "pazira-common",
+  "anyio>=4.11",
+  "structlog>=26.1",
+  "prometheus-client>=0.26",
+  "aiokafka>=0.14",
+]
+
+[tool.uv.sources]
+pazira-api = { workspace = true }
+pazira-common = { workspace = true }
+
+[build-system]
+requires = ["uv_build>=0.11,<0.13"]
+build-backend = "uv_build"
