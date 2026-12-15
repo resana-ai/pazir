@@ -1,0 +1,19 @@
+{
+  "name": "@pazira/ts-config",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "tsconfig and ESLint presets shared by the pazira web apps.",
+  "exports": {
+    "./tsconfig.next.json": "./tsconfig.next.json",
+    "./eslint": "./eslint.next.mjs"
+  },
+  "peerDependencies": {
+    "eslint": "^10.13.0",
+    "eslint-config-next": "^16.5.1"
+  },
+  "devDependencies": {
+    "eslint": "^10.13.0",
+    "eslint-config-next": "^16.5.1"
+  }
+}
