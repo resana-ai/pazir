@@ -1,0 +1,9 @@
+# gitleaks (the security workflow): the default rules, plus what is never a secret in this repo.
+# Exact false positives in history are listed by fingerprint in .gitleaksignore.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Idempotency keys are request ids the client picks (README, tests, examples)"
+regexTarget = "line"
+regexes = ['''(?i)\bidempotency-key\b''']
