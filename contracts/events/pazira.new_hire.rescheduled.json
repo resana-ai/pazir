@@ -1,0 +1,106 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://pazira.resana.ai/events/pazira.new_hire.rescheduled.json",
+  "title": "pazira.new_hire.rescheduled",
+  "description": "Only an operational date changed. Original signed terms are immutable.",
+  "$defs": {
+    "SourceRef": {
+      "additionalProperties": false,
+      "properties": {
+        "product": {
+          "title": "Product",
+          "type": "string"
+        },
+        "ref_id": {
+          "title": "Ref Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "product",
+        "ref_id"
+      ],
+      "title": "SourceRef",
+      "type": "object"
+    }
+  },
+  "type": "object",
+  "required": [
+    "specversion",
+    "id",
+    "source",
+    "type",
+    "time",
+    "subject",
+    "data"
+  ],
+  "properties": {
+    "specversion": {
+      "const": "1.0"
+    },
+    "id": {
+      "type": "string"
+    },
+    "source": {
+      "type": "string",
+      "format": "uri"
+    },
+    "type": {
+      "const": "pazira.new_hire.rescheduled"
+    },
+    "time": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "subject": {
+      "type": "string"
+    },
+    "tenantid": {
+      "type": "string"
+    },
+    "datacontenttype": {
+      "const": "application/json"
+    },
+    "data": {
+      "additionalProperties": false,
+      "description": "Only an operational date changed. Original signed terms are immutable.",
+      "properties": {
+        "new_hire_id": {
+          "title": "New Hire Id",
+          "type": "string"
+        },
+        "tenant_id": {
+          "title": "Tenant Id",
+          "type": "string"
+        },
+        "source_ref": {
+          "$ref": "#/$defs/SourceRef"
+        },
+        "version": {
+          "title": "Version",
+          "type": "integer"
+        },
+        "previous_start_date": {
+          "format": "date",
+          "title": "Previous Start Date",
+          "type": "string"
+        },
+        "start_date": {
+          "format": "date",
+          "title": "Start Date",
+          "type": "string"
+        }
+      },
+      "required": [
+        "new_hire_id",
+        "tenant_id",
+        "source_ref",
+        "version",
+        "previous_start_date",
+        "start_date"
+      ],
+      "title": "NewHireRescheduled",
+      "type": "object"
+    }
+  }
+}

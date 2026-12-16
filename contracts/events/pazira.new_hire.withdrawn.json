@@ -1,0 +1,136 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://pazira.resana.ai/events/pazira.new_hire.withdrawn.json",
+  "title": "pazira.new_hire.withdrawn",
+  "description": "The person will not start; only the stage and a general reason.",
+  "$defs": {
+    "SourceRef": {
+      "additionalProperties": false,
+      "properties": {
+        "product": {
+          "title": "Product",
+          "type": "string"
+        },
+        "ref_id": {
+          "title": "Ref Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "product",
+        "ref_id"
+      ],
+      "title": "SourceRef",
+      "type": "object"
+    }
+  },
+  "type": "object",
+  "required": [
+    "specversion",
+    "id",
+    "source",
+    "type",
+    "time",
+    "subject",
+    "data"
+  ],
+  "properties": {
+    "specversion": {
+      "const": "1.0"
+    },
+    "id": {
+      "type": "string"
+    },
+    "source": {
+      "type": "string",
+      "format": "uri"
+    },
+    "type": {
+      "const": "pazira.new_hire.withdrawn"
+    },
+    "time": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "subject": {
+      "type": "string"
+    },
+    "tenantid": {
+      "type": "string"
+    },
+    "datacontenttype": {
+      "const": "application/json"
+    },
+    "data": {
+      "additionalProperties": false,
+      "description": "The person will not start; only the stage and a general reason.",
+      "properties": {
+        "new_hire_id": {
+          "title": "New Hire Id",
+          "type": "string"
+        },
+        "tenant_id": {
+          "title": "Tenant Id",
+          "type": "string"
+        },
+        "source_ref": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SourceRef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "resana_user_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Resana User Id"
+        },
+        "stage": {
+          "enum": [
+            "before_offer",
+            "before_contract",
+            "before_start"
+          ],
+          "title": "Stage",
+          "type": "string"
+        },
+        "reason": {
+          "enum": [
+            "offer_declined",
+            "contract_declined",
+            "no_show",
+            "candidate_withdrew",
+            "employer_cancelled"
+          ],
+          "title": "Reason",
+          "type": "string"
+        },
+        "withdrawn_at": {
+          "format": "date-time",
+          "title": "Withdrawn At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "new_hire_id",
+        "tenant_id",
+        "stage",
+        "reason",
+        "withdrawn_at"
+      ],
+      "title": "NewHireWithdrawn",
+      "type": "object"
+    }
+  }
+}
