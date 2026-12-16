@@ -1,0 +1,124 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://pazira.resana.ai/events/pazira.onboarding.completed.json",
+  "title": "pazira.onboarding.completed",
+  "description": "Every required task is done or skipped with a reason.",
+  "$defs": {
+    "SourceRef": {
+      "additionalProperties": false,
+      "properties": {
+        "product": {
+          "title": "Product",
+          "type": "string"
+        },
+        "ref_id": {
+          "title": "Ref Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "product",
+        "ref_id"
+      ],
+      "title": "SourceRef",
+      "type": "object"
+    }
+  },
+  "type": "object",
+  "required": [
+    "specversion",
+    "id",
+    "source",
+    "type",
+    "time",
+    "subject",
+    "data"
+  ],
+  "properties": {
+    "specversion": {
+      "const": "1.0"
+    },
+    "id": {
+      "type": "string"
+    },
+    "source": {
+      "type": "string",
+      "format": "uri"
+    },
+    "type": {
+      "const": "pazira.onboarding.completed"
+    },
+    "time": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "subject": {
+      "type": "string"
+    },
+    "tenantid": {
+      "type": "string"
+    },
+    "datacontenttype": {
+      "const": "application/json"
+    },
+    "data": {
+      "additionalProperties": false,
+      "description": "Every required task is done or skipped with a reason.",
+      "properties": {
+        "new_hire_id": {
+          "title": "New Hire Id",
+          "type": "string"
+        },
+        "tenant_id": {
+          "title": "Tenant Id",
+          "type": "string"
+        },
+        "source_ref": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SourceRef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "completed_at": {
+          "format": "date-time",
+          "title": "Completed At",
+          "type": "string"
+        },
+        "required_tasks": {
+          "title": "Required Tasks",
+          "type": "integer"
+        },
+        "on_time_ratio": {
+          "title": "On Time Ratio",
+          "type": "number"
+        },
+        "days_accept_to_ready": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Days Accept To Ready"
+        }
+      },
+      "required": [
+        "new_hire_id",
+        "tenant_id",
+        "completed_at",
+        "required_tasks",
+        "on_time_ratio"
+      ],
+      "title": "OnboardingCompleted",
+      "type": "object"
+    }
+  }
+}

@@ -1,0 +1,111 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://pazira.resana.ai/events/pazira.task.assigned.json",
+  "title": "pazira.task.assigned",
+  "description": "An onboarding task was created or (re)assigned, e.g. to open an IT ticket.",
+  "type": "object",
+  "required": [
+    "specversion",
+    "id",
+    "source",
+    "type",
+    "time",
+    "subject",
+    "data"
+  ],
+  "properties": {
+    "specversion": {
+      "const": "1.0"
+    },
+    "id": {
+      "type": "string"
+    },
+    "source": {
+      "type": "string",
+      "format": "uri"
+    },
+    "type": {
+      "const": "pazira.task.assigned"
+    },
+    "time": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "subject": {
+      "type": "string"
+    },
+    "tenantid": {
+      "type": "string"
+    },
+    "datacontenttype": {
+      "const": "application/json"
+    },
+    "data": {
+      "additionalProperties": false,
+      "description": "An onboarding task was created or (re)assigned, e.g. to open an IT ticket.",
+      "properties": {
+        "task_id": {
+          "title": "Task Id",
+          "type": "string"
+        },
+        "new_hire_id": {
+          "title": "New Hire Id",
+          "type": "string"
+        },
+        "tenant_id": {
+          "title": "Tenant Id",
+          "type": "string"
+        },
+        "kind": {
+          "title": "Kind",
+          "type": "string"
+        },
+        "owner_role": {
+          "enum": [
+            "hr",
+            "it",
+            "manager",
+            "buddy",
+            "new_hire"
+          ],
+          "title": "Owner Role",
+          "type": "string"
+        },
+        "assignee_user_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Assignee User Id"
+        },
+        "due_at": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Due At"
+        }
+      },
+      "required": [
+        "task_id",
+        "new_hire_id",
+        "tenant_id",
+        "kind",
+        "owner_role"
+      ],
+      "title": "TaskAssigned",
+      "type": "object"
+    }
+  }
+}
