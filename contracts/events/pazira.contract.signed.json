@@ -1,0 +1,124 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://pazira.resana.ai/events/pazira.contract.signed.json",
+  "title": "pazira.contract.signed",
+  "description": "Both parties signed (or HR confirmed a wet-ink scan). No contract text, no amounts.",
+  "type": "object",
+  "required": [
+    "specversion",
+    "id",
+    "source",
+    "type",
+    "time",
+    "subject",
+    "data"
+  ],
+  "properties": {
+    "specversion": {
+      "const": "1.0"
+    },
+    "id": {
+      "type": "string"
+    },
+    "source": {
+      "type": "string",
+      "format": "uri"
+    },
+    "type": {
+      "const": "pazira.contract.signed"
+    },
+    "time": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "subject": {
+      "type": "string"
+    },
+    "tenantid": {
+      "type": "string"
+    },
+    "datacontenttype": {
+      "const": "application/json"
+    },
+    "data": {
+      "additionalProperties": false,
+      "description": "Both parties signed (or HR confirmed a wet-ink scan). No contract text, no amounts.",
+      "properties": {
+        "contract_id": {
+          "title": "Contract Id",
+          "type": "string"
+        },
+        "new_hire_id": {
+          "title": "New Hire Id",
+          "type": "string"
+        },
+        "tenant_id": {
+          "title": "Tenant Id",
+          "type": "string"
+        },
+        "contract_kind": {
+          "enum": [
+            "temporary",
+            "permanent",
+            "part_time",
+            "probation"
+          ],
+          "title": "Contract Kind",
+          "type": "string"
+        },
+        "template_version_id": {
+          "title": "Template Version Id",
+          "type": "string"
+        },
+        "signature_method": {
+          "enum": [
+            "otp",
+            "wet_ink_upload"
+          ],
+          "title": "Signature Method",
+          "type": "string"
+        },
+        "document_sha256": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Document Sha256"
+        },
+        "completed_at": {
+          "format": "date-time",
+          "title": "Completed At",
+          "type": "string"
+        },
+        "supersedes_contract_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Supersedes Contract Id"
+        }
+      },
+      "required": [
+        "contract_id",
+        "new_hire_id",
+        "tenant_id",
+        "contract_kind",
+        "template_version_id",
+        "signature_method",
+        "completed_at"
+      ],
+      "title": "ContractSigned",
+      "type": "object"
+    }
+  }
+}
