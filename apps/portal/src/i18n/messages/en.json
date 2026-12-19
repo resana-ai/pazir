@@ -1,0 +1,251 @@
+{
+  "meta": {
+    "name": "Pazira",
+    "title": "Welcome to the new-hire portal",
+    "description": "Your contract, documents and first-week plan in one place."
+  },
+  "accessGuide": {
+    "title": "Opening your new-hire portal",
+    "open": "Open the latest invitation from your employer in a browser with JavaScript enabled. Sign in with the account the invitation was sent to.",
+    "recovery": "If no invitation appears, check your account and ask your HR contact to resend the invitation. Keep the invitation link and login codes private.",
+    "after": "Once you are signed in, check the first-week checklist for deadlines. Open each task to see who can help and what is still needed."
+  },
+  "shell": {
+    "navigation": "Portal sections",
+    "home": "Home",
+    "contract": "Contract",
+    "documents": "Documents",
+    "firstWeek": "First week",
+    "team": "Team",
+    "signOut": "Sign out",
+    "myData": "My data"
+  },
+  "common": {
+    "scriptsTitle": "JavaScript is needed for this portal",
+    "scriptsHelp": "Allow JavaScript for this site and reload. You can read the guide without signing in or enabling JavaScript.",
+    "loading": "Loading…",
+    "save": "Save",
+    "saved": "Saved",
+    "continue": "Continue",
+    "back": "Back home",
+    "error": "That didn't work",
+    "unknownError": "Something went wrong; try again.",
+    "required": "Required",
+    "optional": "Optional",
+    "why": "Why we ask",
+    "signIn": "Sign in with Resana"
+  },
+  "home": {
+    "hello": "Hello {name}!",
+    "intro": "Welcome to {company} as {position}. Complete the steps in any order; you can always come back later.",
+    "start": "Starts on {date}",
+    "progress": "{value}% complete",
+    "next": "Next step",
+    "letters": "My letters ({count})",
+    "hr": "Questions? {contact}",
+    "steps": {
+      "offer": "Job offer",
+      "contract_info": "Contract details",
+      "contract": "Sign the contract",
+      "profile": "Personal details",
+      "bank": "Bank account",
+      "documents": "Documents",
+      "equipment": "Equipment",
+      "first_week": "First-week plan",
+      "team": "Meet the team",
+      "check_ins": "Check-ins"
+    },
+    "status": {
+      "done": "Done",
+      "action": "Waiting for you",
+      "todo": "To do",
+      "waiting": "Soon",
+      "closed": "Closed"
+    },
+    "ask": "Ask Pazira",
+    "askHint": "Parking, lunch, your first day: answers from the company handbook"
+  },
+  "claim": {
+    "title": "Your new-hire portal invitation",
+    "body": "Sign in with the mobile number you gave HR to see your contract and send your documents.",
+    "continue": "Open the portal",
+    "failed": "This invitation is not valid or has expired; ask HR for a new one.",
+    "noInvitation": "No invitation is open for this account yet. Open the link from your SMS or email."
+  },
+  "consent": {
+    "title": "Permission to use your details",
+    "body": "To write your employment contract, register your insurance and pay your wages, {company} keeps the details and documents you enter here. Only the named HR staff can see your documents, and every view is recorded. Under “My data” you can get a copy or ask for deletion at any time.",
+    "points": [
+      "We only ask what the contract and insurance need, and say why next to each item.",
+      "Documents are stored encrypted and deleted after the time the law requires.",
+      "The next steps open once you agree."
+    ],
+    "accept": "I agree and continue"
+  },
+  "offer": {
+    "title": "Job offer",
+    "wage": "Monthly wage",
+    "conditions": "Conditions",
+    "expires": "Reply by {date}",
+    "accept": "Accept",
+    "decline": "Decline",
+    "declineReason": "Tell us why, if you like",
+    "accepted": "You accepted the offer",
+    "declined": "Your answer was recorded",
+    "none": "There is no offer for you."
+  },
+  "contract": {
+    "title": "Employment contract",
+    "none": "Your contract is not ready yet; you will get an SMS when it is.",
+    "read": "Read the contract to the end; signing opens after that.",
+    "reachedEnd": "You have read the contract to the end.",
+    "deadline": "Sign by {date}",
+    "pdf": "Download the PDF",
+    "getCode": "Send the signing code",
+    "codeSent": "Code sent to {destination}",
+    "code": "6-digit code",
+    "sign": "Sign the contract",
+    "signed": "You signed the contract",
+    "requestChange": "Ask for a change",
+    "requestChangeTitle": "What should change?",
+    "requestSent": "Your request was sent to HR",
+    "hash": "Unique document code",
+    "separ": "Review the contract in Separ",
+    "status": {
+      "sent": "Waiting for your signature",
+      "employee_signed": "Waiting for the employer",
+      "completed": "Signed"
+    }
+  },
+  "profile": {
+    "title": "Personal details",
+    "nameOnCard": "Name as on the national card",
+    "fatherName": "Father's name",
+    "nationalId": "National id",
+    "birthDate": "Date of birth",
+    "address": "Address",
+    "postalCode": "Postal code",
+    "emergencyName": "Emergency contact name",
+    "emergencyPhone": "Emergency contact phone",
+    "corrections": "People ops asked you to correct: {fields}",
+    "saved": "Your details were saved"
+  },
+  "bank": {
+    "title": "Bank account",
+    "sheba": "Sheba number",
+    "shebaHint": "26 characters starting with IR; your wages are paid here.",
+    "holder": "Account holder",
+    "current": "Registered account: {sheba}",
+    "saved": "Bank account saved"
+  },
+  "documents": {
+    "title": "Documents",
+    "intro": "Send each document as a clear photo or a PDF; if your connection drops, sending continues where it stopped.",
+    "choose": "Choose or drop a file",
+    "hint": "PDF up to 10 MB, or a photo (made smaller on your phone before sending)",
+    "preparing": "Preparing the photo…",
+    "shrunk": "Your phone made the photo smaller: from {from} to {to}.",
+    "upload": "Send",
+    "uploading": "Sending… {value}%",
+    "uploaded": "Received and sent for review",
+    "tooBig": "The file is larger than 10 MB.",
+    "wrongType": "PDF or image only.",
+    "reason": "Reason: {reason}",
+    "mismatch": "This document does not match your personal details; please check.",
+    "status": {
+      "requested": "To send",
+      "uploaded": "Being reviewed",
+      "accepted": "Accepted",
+      "rejected": "Needs a fix",
+      "waived": "Not needed",
+      "purged": "Deleted"
+    }
+  },
+  "equipment": {
+    "title": "Equipment",
+    "none": "No equipment is listed for you.",
+    "acknowledge": "I received it",
+    "acknowledged": "Receipt recorded",
+    "needsCode": "For valuable items we sent a code to your mobile.",
+    "code": "Confirmation code",
+    "confirm": "Confirm receipt"
+  },
+  "firstWeek": {
+    "title": "First-week plan",
+    "address": "Workplace: {address}",
+    "empty": "The plan isn't ready yet; we will tell you before day one.",
+    "join": "Join the meeting"
+  },
+  "team": {
+    "title": "Your team",
+    "manager": "Manager",
+    "buddy": "Your buddy",
+    "teammates": "Teammates",
+    "empty": "Team introductions are coming soon."
+  },
+  "checkins": {
+    "title": "Check-in",
+    "intro": "A few short questions about your first weeks; under two minutes.",
+    "share": "Also share my written answers with my manager",
+    "submit": "Send answers",
+    "sent": "Thank you! Your answers were recorded",
+    "closed": "This check-in is closed.",
+    "scale": "{value} of 5"
+  },
+  "letters": {
+    "title": "My letters",
+    "empty": "You have no letters yet.",
+    "received": "Dated {date}",
+    "download": "Download PDF",
+    "kinds": {
+      "welcome": "Welcome letter",
+      "probation_confirmed": "Probation confirmed",
+      "probation_not_confirmed": "Probation not confirmed",
+      "probation_extended": "Probation extended",
+      "equipment_receipt": "Equipment receipt"
+    }
+  },
+  "myData": {
+    "title": "My data",
+    "intro": "Get a copy of the details and documents you gave, or ask for deletion. Documents the law requires us to keep stay until the legal period ends.",
+    "export": "Get a copy of my data",
+    "erase": "Ask to delete my data",
+    "ready": "Your file is ready",
+    "download": "Download",
+    "forwarded": "Your request was recorded and sent to HR.",
+    "retained": "Kept by law: {items}"
+  },
+  "signedOut": {
+    "title": "You signed out",
+    "body": "To protect your data you are also signed out after 15 minutes without activity.",
+    "failedTitle": "Sign-in did not complete",
+    "failedBody": "Sign in again; if it still fails, contact your company's HR.",
+    "signIn": "Sign in with Resana"
+  },
+  "errors": {
+    "notFoundTitle": "Page not found",
+    "notFoundBody": "Continue from the portal home.",
+    "home": "Home",
+    "genericTitle": "Something went wrong",
+    "genericBody": "Try again; if it keeps happening, send this code to HR.",
+    "retry": "Try again"
+  },
+  "ask": {
+    "title": "Ask Pazira",
+    "subtitle": "Ask anything about your first days. Answers come only from your company's handbook, with their sources.",
+    "placeholder": "Where do I park on my first day?",
+    "submit": "Ask",
+    "thinking": "Looking it up…",
+    "privacy": "Your question goes to the handbook search and Resana's AI, never to your manager.",
+    "tryAsking": "Try asking",
+    "suggestion1": "What should I bring on my first day?",
+    "suggestion2": "Where can I park?",
+    "suggestion3": "When is lunch?",
+    "aiBadge": "AI answer",
+    "closest": "The closest parts of the handbook:",
+    "notFound": "The handbook doesn't cover this yet; ask HR.",
+    "askHr": "The handbook may not fully answer this; check with HR too.",
+    "sources": "From:",
+    "error": "Something went wrong; try again in a moment."
+  }
+}
