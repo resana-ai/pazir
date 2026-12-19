@@ -1,0 +1,50 @@
+@import "tailwindcss";
+@import "@resana/ui/styles.css";
+@import "@resana/ui/panel-theme.css";
+
+/* Product-specific utilities go below; tokens and components come from @resana/ui. */
+@font-face {
+  font-family: Estedad;
+  src: url("/welcome/fonts/Estedad.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+  unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+200C-200D, U+FB50-FDFF, U+FE70-FEFF;
+}
+:root,
+:root:lang(en) {
+  --font-sans: Estedad, "Sora Variable", "Vazirmatn Variable", system-ui, sans-serif;
+  --font-latin: "Sora Variable", Estedad, system-ui, sans-serif;
+}
+
+:root[data-theme] {
+  --ai-fg: var(--fg);
+  --ai-soft: var(--surface-2);
+}
+
+[data-slot="button"] {
+  touch-action: manipulation;
+}
+@media (max-width: 600px) {
+  [data-slot="button"]:not([aria-hidden]) {
+    min-height: 44px;
+  }
+}
+
+/* Keep private task and correction text from showing through the pinned navigation. */
+header.glass.sticky {
+  background: var(--surface);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+@media (max-width: 600px) {
+  header.glass.sticky button {
+    min-width: 44px;
+  }
+  main :is(button, a, input):focus-visible {
+    scroll-margin-block: 5rem 6rem;
+  }
+}
+
+.access-start:has(noscript [data-access-help]) > [role="status"] {
+  display: none;
+}
