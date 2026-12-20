@@ -1,0 +1,8 @@
+/*
+ * Self-hosted UI fonts (SIL OFL): Vazirmatn for Persian, Sora for Latin — variable, subset by
+ * unicode-range, served from the product's own origin (no Google Fonts, handbook §7.1).
+ * Import once from the root layout:  import "@resana/ui/fonts.css";
+ * Logo fonts (Kalameh, Didar, IRANSansX) are never shipped: logos are vector paths in brand/.
+ */
+@import "@fontsource-variable/vazirmatn/index.css";
+@import "@fontsource-variable/sora/index.css";
