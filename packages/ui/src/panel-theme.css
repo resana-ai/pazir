@@ -1,0 +1,80 @@
+/* Shared tokens for the public site, dialogs and signed-in tools. */
+:root {
+  --bg: #fff;
+  --surface: #fff;
+  --surface-2: #f6f6f6;
+  --line: #dedede;
+  --line-strong: #b9b9b9;
+  --fg: #090909;
+  --muted: #565656;
+  --action: #090909;
+  --action-text: #fff;
+  --scene-side: #bfbfbf;
+  --scene-active: #d8d8d8;
+}
+:root[data-theme="dark"] {
+  --bg: #090909;
+  --surface: #121212;
+  --surface-2: #1b1b1b;
+  --line: #2b2b2b;
+  --line-strong: #515151;
+  --fg: #f6f6f6;
+  --muted: #ababab;
+  --action: #f6f6f6;
+  --action-text: #090909;
+  --scene-side: #505050;
+  --scene-active: #414141;
+}
+:root[data-theme] {
+  --radius-card: .75rem;
+  --radius-control: .55rem;
+  --elev-card: none;
+  --elev-pop: 0 14px 50px #0003;
+  --sunken: var(--surface-2);
+  --rail: var(--surface);
+  --rail-fg: var(--fg);
+  --rail-muted: var(--muted);
+  --rail-line: var(--line);
+  --action-ink: var(--action);
+  --action-wash: var(--surface-2);
+  --scene-line: var(--fg);
+  --scene-paper: var(--bg);
+  --scene-face: var(--surface-2);
+  --scene-accent: var(--fg);
+  --product: var(--action);
+  --product-fg: var(--action-ink);
+  --product-strong: var(--action);
+  --on-product: var(--action-text);
+  --product-soft: var(--action-wash);
+  --accent: var(--action-ink);
+  --accent-solid: var(--action);
+  --accent-soft: var(--action-wash);
+  --ring: var(--action-ink);
+  --success: var(--fg);
+  --success-fg: var(--fg);
+  --success-soft: var(--surface-2);
+  --warning: var(--fg);
+  --warning-fg: var(--fg);
+  --warning-soft: var(--surface-2);
+  --danger: var(--fg);
+  --danger-fg: var(--fg);
+  --danger-soft: var(--surface-2);
+  --info: var(--fg);
+  --info-fg: var(--fg);
+  --info-soft: var(--surface-2);
+}
+:root[data-theme] :is(.bg-product-strong, .bg-product.text-white, .bg-danger.text-white, .bg-red-copper-700.text-white),
+:root[data-theme] [role="checkbox"]:is([data-state="checked"], [data-state="indeterminate"]) {
+  color: var(--action-text);
+  background: var(--action);
+}
+:root[data-theme] [role="switch"][data-state="checked"] > span { background: var(--action-text); }
+:root[data-theme] :is(.btn-primary,.btn-ai,.rai-btn[data-kind="primary"],.rai-fab) {
+  background: var(--action);
+  color: var(--action-text);
+  box-shadow: none;
+}
+:root[data-theme] :is(.btn-primary,.btn-ai,.rai-fab,.work-actions a:first-child,.enter):hover {
+  background: color-mix(in srgb,var(--action) 84%,var(--bg));
+  color: var(--action-text);
+}
