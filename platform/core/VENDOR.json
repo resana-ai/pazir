@@ -1,0 +1,17 @@
+{
+  "package": "resana-core",
+  "version": "2.0.0",
+  "commit": "f89fe455e553f208e77a315d41a880d7665e00f6",
+  "source": "https://github.com/dwin-gharibi/kadr-temp",
+  "sha256": "ec9f85cc594953eaf76d6eb148050904066e00dbd5b3cab2fb9abdd358f3387b",
+  "files": 352,
+  "upstream": {
+    "sha256": "fd7c5ef57605e21d826e52fd0c77f335abd56686d7757c4b0265516bd2607ab7",
+    "files": 349
+  },
+  "local_patch": {
+    "path": "platform/core-local.patch",
+    "sha256": "aea56e38efce06fb082920b0a517ed63759e603e57d315f4747e5c5857a10ab4",
+    "purpose": "Dependency, telemetry, account imports, queue offsets and tool identifier checks and English manifest examples"
+  }
+}
