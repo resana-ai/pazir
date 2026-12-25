@@ -1,0 +1,21 @@
+{
+  "specversion": "1.0",
+  "id": "evt_06H5JYY879VG730N891QWC6EGG",
+  "source": "https://pazira.resana.ai",
+  "type": "pazira.contract.signed",
+  "subject": "ctr_06H5JYY315V07216C5N5VMRS48",
+  "time": "2026-12-09T06:26:54.139001Z",
+  "datacontenttype": "application/json",
+  "data": {
+    "contract_id": "ctr_06H5JYY315V07216C5N5VMRS48",
+    "new_hire_id": "nh_06H5JYY1M1SA1007DMH00TZ91R",
+    "tenant_id": "org_06H5JYP8V1RK982W2MZ0KRVQKR",
+    "contract_kind": "temporary",
+    "template_version_id": "tv_DTYNJE9P89XQK3GX3BWS7MK6YM",
+    "signature_method": "wet_ink_upload",
+    "document_sha256": "d385a404966f66cc809cedcc6c73e3560561338ee4debcc967e78c9b3d2b55dd",
+    "completed_at": "2026-12-09T06:26:53.653079+00:00",
+    "supersedes_contract_id": null
+  },
+  "tenantid": "org_06H5JYP8V1RK982W2MZ0KRVQKR"
+}
