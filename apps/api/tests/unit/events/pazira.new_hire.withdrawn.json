@@ -1,0 +1,19 @@
+{
+  "specversion": "1.0",
+  "id": "evt_06H5JZ3FN9RCKD32MKX5FKBW0M",
+  "source": "https://pazira.resana.ai",
+  "type": "pazira.new_hire.withdrawn",
+  "subject": "nh_06H5JZ3EYXT5HFGH6833ZVWQS8",
+  "time": "2026-12-09T06:27:37.002335Z",
+  "datacontenttype": "application/json",
+  "data": {
+    "new_hire_id": "nh_06H5JZ3EYXT5HFGH6833ZVWQS8",
+    "tenant_id": "org_06H5JYP8V1RK982W2MZ0KRVQKR",
+    "source_ref": null,
+    "resana_user_id": null,
+    "stage": "before_offer",
+    "reason": "candidate_withdrew",
+    "withdrawn_at": "2026-12-09T06:27:36.985496+00:00"
+  },
+  "tenantid": "org_06H5JYP8V1RK982W2MZ0KRVQKR"
+}

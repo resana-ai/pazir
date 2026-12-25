@@ -1,0 +1,21 @@
+{
+  "specversion": "1.0",
+  "id": "evt_06HB70ZAGDTMFC0C0SKD3Q1Y9W",
+  "source": "https://pazira.resana.ai",
+  "type": "pazira.new_hire.rescheduled",
+  "subject": "nh_06HB70Y9GNTWXDJQ1J8E72BNN4",
+  "time": "2026-12-26T18:01:36.644017Z",
+  "datacontenttype": "application/json",
+  "data": {
+    "tenant_id": "org_06HB70WREHSD32307GB8304394",
+    "new_hire_id": "nh_06HB70Y9GNTWXDJQ1J8E72BNN4",
+    "source_ref": {
+      "product": "kadr",
+      "ref_id": "app_06HB70X67SSCB1X6P8YAEA7YV0"
+    },
+    "version": 2,
+    "previous_start_date": "2027-01-24",
+    "start_date": "2027-01-31"
+  },
+  "tenantid": "org_06HB70WREHSD32307GB8304394"
+}
