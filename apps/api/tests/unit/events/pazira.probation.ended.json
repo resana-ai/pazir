@@ -1,0 +1,18 @@
+{
+  "specversion": "1.0",
+  "id": "evt_06H5JYRMHHSBNAZW9NXW9QBBFG",
+  "source": "https://pazira.resana.ai",
+  "type": "pazira.probation.ended",
+  "subject": "nh_06H5JYR389VJD71VZMH5CE5AZW",
+  "time": "2026-12-09T06:26:08.141063Z",
+  "datacontenttype": "application/json",
+  "data": {
+    "new_hire_id": "nh_06H5JYR389VJD71VZMH5CE5AZW",
+    "tenant_id": "org_06H5JYP8V1RK982W2MZ0KRVQKR",
+    "source_ref": null,
+    "resana_user_id": "usr_06H5JYPSD1VM10ZQDJMT3PT0A0",
+    "outcome": "passed",
+    "ended_at": "2026-12-09T06:26:08.126364+00:00"
+  },
+  "tenantid": "org_06H5JYP8V1RK982W2MZ0KRVQKR"
+}

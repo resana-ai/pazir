@@ -1,0 +1,19 @@
+{
+  "specversion": "1.0",
+  "id": "evt_06H5JZ73ASTZ18RRGFDNFY0D38",
+  "source": "https://pazira.resana.ai",
+  "type": "pazira.onboarding.completed",
+  "subject": "nh_06H5JZ6SHDVP72KQZJ71XANFS0",
+  "time": "2026-12-09T06:28:06.614727Z",
+  "datacontenttype": "application/json",
+  "data": {
+    "new_hire_id": "nh_06H5JZ6SHDVP72KQZJ71XANFS0",
+    "tenant_id": "org_06H5JYP8V1RK982W2MZ0KRVQKR",
+    "source_ref": null,
+    "completed_at": "2026-12-09T06:28:06.602363+00:00",
+    "required_tasks": 7,
+    "on_time_ratio": 1.0,
+    "days_accept_to_ready": 0
+  },
+  "tenantid": "org_06H5JYP8V1RK982W2MZ0KRVQKR"
+}
