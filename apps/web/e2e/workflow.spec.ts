@@ -1,0 +1,69 @@
+import { expect, test } from "@playwright/test";
+
+test("the product tour supports keyboard pinning and reduced motion", async ({ page }) => {
+  await page.goto("/");
+  const scene = page.locator(".product-scene");
+  const part = scene.locator('button[data-pin="2"]');
+  await part.hover();
+  await expect(page.locator(".workflow")).toHaveAttribute("data-active", "2");
+  await part.click();
+  await page.mouse.move(0, 0);
+  await expect(part).toHaveAttribute("aria-pressed", "true");
+  await part.press("Escape");
+  await expect(part).toHaveAttribute("aria-pressed", "false");
+  await part.press("Space");
+  await expect(part).toHaveAttribute("aria-pressed", "true");
+  await expect(scene.locator(".motion-toggle")).toHaveCount(0);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+});
+
+test("a new visitor can find product help and keep their theme", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.goto("/en");
+  const root = page.locator("html");
+  await expect(root).toHaveAttribute("data-theme", "dark");
+  await page.locator(".public-nav summary").click();
+  for (const section of ["handbook", "workflows", "events", "api"]) {
+    await expect(page.locator(`.nav-options a[href="/reference/index.html?lang=en&section=${section}"]`)).toHaveCount(
+      1,
+    );
+  }
+  await page.keyboard.press("Escape");
+  await expect(page.locator(".nav-options")).toBeHidden();
+  await page.locator(".public-tools button").click();
+  await page.getByRole("menuitemradio").first().click();
+  await expect(root).toHaveAttribute("data-theme", "light");
+  const guide = page.locator(".public-nav .docs-link");
+  if (await guide.isVisible()) {
+    await guide.click();
+  } else {
+    await page.locator(".public-nav summary").click();
+    await page.locator('.nav-options a[href$="/docs"]').click();
+  }
+  await page.locator(".guide-search input").fill("API");
+  await page.locator('.guide-index a[href="#resource-map"]').click();
+  // Cache Components keeps the previous route mounted but hidden.
+  const currentResources = page.locator("#resource-map:visible");
+  await expect(currentResources).toBeInViewport();
+  await expect(currentResources.locator('ol a[href="/reference/index.html?lang=en&section=api"]')).toHaveCount(1);
+  await page.locator("#support summary").click();
+  await expect(page.locator("#support p")).toBeVisible();
+  await expect(root).toHaveAttribute("data-theme", "light");
+});
+
+test("all three resource illustrations lead to the localized guide sections", async ({ page }) => {
+  for (const route of ["/", "/docs"]) {
+    await page.goto(route);
+    const hub = page.locator("#resource-map");
+    await expect(hub).toHaveCount(1);
+    await expect(hub).toHaveAttribute("dir", "rtl");
+    for (const id of ["handbook", "workflows", "api"]) await expect(hub.locator(`[data-part="${id}"]`)).toBeVisible();
+    for (const section of ["handbook", "workflows", "api"]) {
+      const href = "/reference/index.html?lang=fa&section=" + section;
+      await expect(hub.locator(`a[href="${href}"]`)).toHaveCount(2);
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  }
+});
