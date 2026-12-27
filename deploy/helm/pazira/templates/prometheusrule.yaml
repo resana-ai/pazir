@@ -1,0 +1,40 @@
+{{- /* What waits in the outbox or was set aside. The measures come from the API's /metrics. */ -}}
+{{- $ns := .Release.Namespace }}
+{{- $runbook := "https://github.com/resana-ai/pazir/blob/HEAD/docs/runbooks/journeys-backlog.md" }}
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: {{ include "resana-service.fullname" . }}-outbox
+  labels:
+    {{- include "resana-service.labels" . | nindent 4 }}
+spec:
+  groups:
+    - name: pazira.outbox
+      rules:
+        - alert: PaziraDeletionOpen
+          expr: max(pazira_outbox_refused{namespace="{{ $ns }}",kind="deletion"}) > 0
+          labels: { severity: page }
+          annotations:
+            summary: A step in deleting or exporting a person's data was refused or failed and is not finished
+            runbook: {{ $runbook }}
+        - alert: PaziraOutboxRefused
+          expr: max(pazira_outbox_refused{namespace="{{ $ns }}",kind="entry"}) > 0
+          for: 5m
+          labels: { severity: ticket }
+          annotations:
+            summary: An event or audit entry was refused for good; it is set aside and needs a person
+            runbook: {{ $runbook }}
+        - alert: PaziraOutboxWaiting
+          expr: max(pazira_outbox_oldest_waiting_seconds{namespace="{{ $ns }}"}) > 300
+          for: 5m
+          labels: { severity: page }
+          annotations:
+            summary: Events or answers wait more than five minutes, so Core and the other products fall behind
+            runbook: {{ $runbook }}
+        - alert: PaziraOutboxMeasureMissing
+          expr: absent(pazira_outbox_oldest_waiting_seconds{namespace="{{ $ns }}"})
+          for: 15m
+          labels: { severity: ticket }
+          annotations:
+            summary: The outbox is not measured, so its other alerts stay silent
+            runbook: {{ $runbook }}
