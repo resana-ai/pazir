@@ -1,0 +1,225 @@
+# Defaults for every environment; per-environment values live in resana-ai/gitops
+# (envs/<env>/products/pazira.yaml). values.schema.json validates this file.
+
+environment: production
+team: pazira
+
+image:
+  registry: ghcr.io
+  repository: resana-ai/pazir
+  tag: "" # defaults to .Chart.AppVersion
+  digests: {}
+  requireDigests: false
+  pullPolicy: IfNotPresent
+
+host: pazira.resana.ai
+gateway: { name: public, namespace: envoy-gateway-system, sectionName: https }
+
+kafka:
+  bootstrap: kafka-bootstrap.kafka.svc:9092
+
+components:
+  web:
+    enabled: true
+    port: 3000
+    path: /
+    replicas: 3
+    env:
+      # Kubernetes sets HOSTNAME to the pod name, and Next's standalone server listens on it
+      HOSTNAME: "0.0.0.0"
+      ENVIRONMENT: production # the web refuses to start without real secrets and an https address
+    resources: { requests: { cpu: 100m, memory: 192Mi }, limits: { memory: 384Mi } }
+    autoscaling: { enabled: true, minReplicas: 3, maxReplicas: 10, targetCPU: 70 }
+    pdb: { minAvailable: 2 }
+    probes: { liveness: /api/healthz, readiness: /api/healthz }
+    ingressFrom: [gateway]
+    egressTo: [api, core, identity, otel]
+  api:
+    enabled: true
+    port: 8000
+    path: /api
+    rewritePrefix: / # FastAPI runs with root_path=/api
+    args: ["pazira_api"]
+    replicas: 3
+    resources: { requests: { cpu: 250m, memory: 256Mi }, limits: { memory: 512Mi } }
+    autoscaling: { enabled: true, minReplicas: 3, maxReplicas: 20, targetCPU: 65 }
+    pdb: { minAvailable: 2 }
+    probes: { liveness: /livez, readiness: /readyz, startup: /livez }
+    metrics: true
+    ingressFrom: [gateway, web, portal, monitoring]
+    egressTo: [postgres, valkey, kafka, core, identity, otel, s3]
+  # The new-hire portal (phone-first PWA) under /welcome; a public PKCE client of Resana identity.
+  portal:
+    enabled: true
+    port: 3000
+    path: /welcome
+    replicas: 2
+    env:
+      # Kubernetes sets HOSTNAME to the pod name, and Next's standalone server listens on it
+      HOSTNAME: "0.0.0.0"
+      ENVIRONMENT: production # the web refuses to start without real secrets and an https address
+      APP_URL: https://pazira.resana.ai/welcome # gitops sets the environment's host
+      OIDC_CLIENT_ID: pazira-portal
+      OIDC_CLIENT_SECRET: "" # public client: PKCE only
+      OIDC_SCOPES: openid profile pazira.portal:read pazira.portal:write
+    resources: { requests: { cpu: 100m, memory: 160Mi }, limits: { memory: 320Mi } }
+    autoscaling: { enabled: true, minReplicas: 2, maxReplicas: 8, targetCPU: 70 }
+    pdb: { minAvailable: 1 }
+    probes: { liveness: /welcome/api/healthz, readiness: /welcome/api/healthz }
+    ingressFrom: [gateway]
+    egressTo: [api, identity, otel]
+  # Durable journeys (ADR 0002): Postgres timers claimed with SKIP LOCKED, the outbox relay and the
+  # event consumers in one worker; /livez, /readyz and /metrics on port 8000.
+  journeys:
+    enabled: true
+    port: 8000
+    args: ["pazira_journeys"]
+    replicas: 2
+    resources: { requests: { cpu: 100m, memory: 192Mi }, limits: { memory: 384Mi } }
+    keda:
+      enabled: true
+      minReplicas: 2
+      maxReplicas: 6
+      cpu: 70
+      # Sat–Wed working hours (cron day ranges cannot wrap around the week, hence 0-3,6)
+      cron: [{ start: "0 7 * * 0-3,6", end: "0 18 * * 0-3,6", replicas: 3 }]
+      # One more replica for every `perReplica` journey timers that are due (ADR 0015): the worker's
+      # pazira_journey_timers_due gauge, read from Prometheus.
+      dueTimers:
+        enabled: true
+        prometheus: http://prometheus.monitoring.svc:9090
+        perReplica: 100
+    pdb: { minAvailable: 1 }
+    probes: { liveness: /livez, readiness: /readyz }
+    metrics: true
+    terminationGracePeriodSeconds: 60
+    ingressFrom: [monitoring]
+    egressTo: [postgres, kafka, core, identity, otel, s3]
+
+# One CronJob per row of the "background jobs" table of the product doc (python -m <module>);
+# the journey timers themselves run in the journeys worker.
+cronJobs:
+  - { name: expire-offers, schedule: "5 * * * *", args: ["pazira_api.jobs.expire_offers"] }
+  - { name: signing-reminders, schedule: "15 * * * *", args: ["pazira_api.jobs.signing_reminders"] }
+  - { name: purge-documents, schedule: "0 3 * * *", args: ["pazira_api.jobs.purge_documents"] }
+  - { name: retention, schedule: "30 3 * * *", args: ["pazira_api.jobs.retention"] }
+  - { name: legal-params-sync, schedule: "0 4 * * *", args: ["pazira_api.jobs.legal_params_sync"] }
+  - { name: signatory-expiry, schedule: "0 8 * * *", args: ["pazira_api.jobs.signatory_expiry"] }
+  - { name: usage-report, schedule: "0 2 * * *", args: ["pazira_api.jobs.usage_report"] }
+  - { name: purge-exports, schedule: "45 * * * *", args: ["pazira_api.jobs.purge_exports"] }
+
+migrations:
+  enabled: true
+  component: api
+  args: ["pazira_api.migrate", "upgrade", "head"]
+
+jobResources: { requests: { cpu: 100m, memory: 256Mi }, limits: { memory: 512Mi } }
+
+smokeTest:
+  component: api
+
+# Non-secret settings shared by every component (values may use templates).
+config:
+  PAZIRA_ENV: '{{ .Values.environment | replace "production" "prod" }}'
+  PAZIRA_ROOT_PATH: /api
+  PAZIRA_PUBLIC_URL: "https://{{ .Values.host }}"
+  PAZIRA_REDIS_URL: redis://valkey.valkey.svc:6379/0
+  PAZIRA_KAFKA_BOOTSTRAP: "{{ .Values.kafka.bootstrap }}"
+  PAZIRA_OIDC_ISSUER: https://id.resana.ai/realms/resana
+  PAZIRA_OIDC_JWKS_URL: https://id.resana.ai/realms/resana/protocol/openid-connect/certs
+  PAZIRA_PLATFORM_API_URL: http://platform-api.core.svc:8000/platform/v1
+  PAZIRA_PLATFORM_TOKEN_URL: https://id.resana.ai/realms/resana/protocol/openid-connect/token
+  PAZIRA_OTEL_ENDPOINT: http://otel-collector.observability.svc:4318
+  PAZIRA_PORTAL_URL: "https://{{ .Values.host }}/welcome"
+  PAZIRA_WEB_URL: "https://{{ .Values.host }}"
+  PAZIRA_S3_ENDPOINT: https://s3.thr.resana.cloud # the in-country object storage; lock-enabled bucket
+  PAZIRA_S3_BUCKET: pazira
+  PAZIRA_MCP_ALLOWED_HOSTS: '["{{ .Values.host }}","{{ .Release.Name }}-api.{{ .Release.Namespace }}.svc:8000"]'
+  API_INTERNAL_URL: "http://{{ .Release.Name }}-api:8000"
+  APP_URL: "https://{{ .Values.host }}"
+  OIDC_ISSUER: https://id.resana.ai/realms/resana
+  # Core's assistant: the dashboard links to it, the pages start its reviewed playbooks
+  RESANA_HIRE_COPILOT_URL: https://core.resana.ai/copilot
+  RESANA_WORKFLOWS_URL: https://core.resana.ai/copilot
+  # Core as browsers reach it; the pages' own assistant opens there
+  RESANA_CORE_PUBLIC_URL: https://core.resana.ai
+  RESANA_COPILOT_URL: "{{ .Values.config.RESANA_CORE_PUBLIC_URL }}/copilot"
+  RESANA_CORE_URL: http://platform-api.core.svc:8000 # Core as the web servers reach it
+  OIDC_CLIENT_ID: pazira
+  OIDC_SCOPES: >-
+    openid profile pazira.new_hires:read pazira.new_hires:write pazira.templates:read
+    pazira.templates:write pazira.contracts:read pazira.contracts:write pazira.documents:read
+    pazira.documents:write pazira.tasks:read pazira.tasks:write pazira.checkins:read
+    pazira.checkins:write pazira.probation:read pazira.probation:write pazira.settings:read
+    pazira.settings:write pazira.reports:read core.ai:use core.agents:write core.approvals:write
+  OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector.observability.svc:4318
+
+# Vault KV path read by External Secrets: PAZIRA_SECRET_KEY, PAZIRA_PLATFORM_CLIENT_SECRET,
+# PAZIRA_S3_ACCESS_KEY, PAZIRA_S3_SECRET_KEY, OIDC_CLIENT_SECRET, SESSION_SECRET, pg_username,
+# pg_password.
+secrets:
+  store: vault
+  storeKind: ClusterSecretStore
+  path: products/pazira
+  refreshInterval: 1h
+  databaseUrlKey: PAZIRA_DATABASE_URL
+
+postgres:
+  enabled: true
+  instances: 3
+  storage: 50Gi
+  database: pazira
+  owner: pazira
+  poolerInstances: 2
+  parameters: { max_connections: "200", shared_buffers: "1GB" }
+  backups: { enabled: true, objectStore: pazira-backups }
+
+networkPolicy:
+  enabled: true
+  monitoringNamespace: monitoring
+  # Named egress targets that components list in egressTo (components and "postgres" are built in).
+  targets:
+    kafka:
+      to: [{ namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: kafka } } }]
+      ports: [{ port: 9092, protocol: TCP }]
+    core:
+      to: [{ namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: core } } }]
+      ports: [{ port: 8000, protocol: TCP }]
+    identity:
+      to: [{ namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: identity } } }]
+      ports: [{ port: 8080, protocol: TCP }, { port: 443, protocol: TCP }]
+    valkey:
+      to: [{ namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: valkey } } }]
+      ports: [{ port: 6379, protocol: TCP }]
+    otel:
+      to: [{ namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: observability } } }]
+      ports: [{ port: 4317, protocol: TCP }, { port: 4318, protocol: TCP }]
+    s3: # the in-country object storage; gitops narrows the CIDR per environment
+      to: [{ ipBlock: { cidr: 0.0.0.0/0, except: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16] } }]
+      ports: [{ port: 443, protocol: TCP }]
+  jobEgressTo: [postgres, kafka, core, identity, otel, api, web, s3]
+
+# Production canary for api and web (gitops turns this on per environment).
+rollouts:
+  enabled: false
+  components: [api, web, portal]
+  prometheus: http://prometheus.monitoring.svc:9090
+
+# SLOs of the product doc, as code (Sloth). {{ .service }} is the component's service name.
+slos:
+  - component: api
+    name: availability
+    objective: 99.9
+    description: Pazira API answers without server errors
+    alert: PaziraApiAvailability
+    runbook: api-availability
+    errorQuery: 'sum(rate(http_server_request_duration_seconds_count{service="{{ .service }}",http_response_status_code=~"5.."}[{{ "{{" }}.window{{ "}}" }}]))'
+    totalQuery: 'sum(rate(http_server_request_duration_seconds_count{service="{{ .service }}"}[{{ "{{" }}.window{{ "}}" }}]))'
+  - component: api
+    name: latency
+    objective: 99
+    description: 99% of Pazira API requests finish within 500 ms
+    alert: PaziraApiLatency
+    runbook: api-latency
+    errorQuery: 'sum(rate(http_server_request_duration_seconds_count{service="{{ .service }}"}[{{ "{{" }}.window{{ "}}" }}])) - sum(rate(http_server_request_duration_seconds_bucket{service="{{ .service }}",le="0.5"}[{{ "{{" }}.window{{ "}}" }}]))'
+    totalQuery: 'sum(rate(http_server_request_duration_seconds_count{service="{{ .service }}"}[{{ "{{" }}.window{{ "}}" }}]))'
