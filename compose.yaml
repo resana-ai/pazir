@@ -1,0 +1,208 @@
+# `make dev` — the whole product on a laptop: apps, data, Resana Core (vendored in platform/core:
+# "Sign in with Resana", the Platform API, messaging, files and the event bus) and an
+# observability stack. Docker Hub images come through ${MIRROR} (a Harbor proxy inside Iran).
+# Host ports default to 3000 (console), 3002 (portal), 8000 (API), 8080 (Core), 5432,
+# 3001 (Grafana), 8025 (Mailpit) and 9001 (MinIO console); override WEB_PORT, PORTAL_PORT,
+# API_PORT, CORE_PORT, PG_PORT, GRAFANA_PORT, MAILPIT_PORT and MINIO_CONSOLE_PORT to run several
+# Resana products side by side.
+name: pazira
+
+include:
+  - path:
+      - platform/core/deploy/compose/core.yaml
+      - deploy/compose/core.override.yaml
+    env_file: deploy/compose/core.env
+
+x-python: &python
+  build:
+    context: .
+    dockerfile: deploy/docker/python.Dockerfile
+    args: { APP: api, MIRROR: "${MIRROR:-docker.io}" }
+    secrets: [ca]
+  image: pazira/api:dev
+  env_file: [.env.dev]
+  environment: &links
+    PAZIRA_OIDC_ISSUER: http://localhost:${CORE_PORT:-8080} # Core's public issuer (CORE_PUBLIC_URL)
+    PAZIRA_PUBLIC_URL: http://localhost:${WEB_PORT:-3000}
+    PAZIRA_WEB_URL: http://localhost:${WEB_PORT:-3000}
+    PAZIRA_PORTAL_URL: http://localhost:${PORTAL_PORT:-3002}/welcome
+  depends_on:
+    migrate: { condition: service_completed_successfully }
+    valkey: { condition: service_healthy }
+    redpanda: { condition: service_healthy }
+    minio-init: { condition: service_completed_successfully }
+    core: { condition: service_healthy }
+
+services:
+  migrate:
+    build:
+      context: .
+      dockerfile: deploy/docker/python.Dockerfile
+      args: { APP: api, MIRROR: "${MIRROR:-docker.io}" }
+      secrets: [ca]
+    image: pazira/api:dev
+    env_file: [.env.dev]
+    command: ["pazira_api.migrate", "upgrade", "head"]
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  api:
+    <<: *python
+    command: ["pazira_api"]
+    ports: ["${API_PORT:-8000}:8000"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/readyz')"]
+      interval: 5s
+      retries: 30
+    develop:
+      watch:
+        - { action: rebuild, path: apps/api/src }
+        - { action: rebuild, path: packages/py-common/src }
+
+  journeys: # durable journey timers, housekeeping, the outbox relay and event consumers (ADR 0002)
+    <<: *python
+    build:
+      context: .
+      dockerfile: deploy/docker/python.Dockerfile
+      args: { APP: journeys, MIRROR: "${MIRROR:-docker.io}" }
+      secrets: [ca]
+    image: pazira/journeys:dev
+    command: ["pazira_journeys"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/readyz')"]
+      interval: 5s
+      retries: 30
+
+  web:
+    build:
+      context: .
+      dockerfile: deploy/docker/next.Dockerfile
+      args: { APP: web, MIRROR: "${MIRROR:-docker.io}" }
+      secrets: [ca]
+    image: pazira/web:dev
+    environment:
+      API_INTERNAL_URL: http://api:8000
+      APP_URL: http://localhost:${WEB_PORT:-3000}
+      # Core's issuer as browsers reach it (and as tokens name it); this server reaches Core on
+      # the compose network (CORE_INTERNAL_URL)
+      OIDC_ISSUER: http://localhost:${CORE_PORT:-8080}
+      OIDC_INTERNAL_URL: http://core:8080
+      OIDC_CLIENT_ID: pazira
+      OIDC_SCOPES: >-
+        openid profile pazira.new_hires:read pazira.new_hires:write pazira.templates:read
+        pazira.templates:write pazira.contracts:read pazira.contracts:write pazira.documents:read
+        pazira.documents:write pazira.tasks:read pazira.tasks:write pazira.checkins:read
+        pazira.checkins:write pazira.probation:read pazira.probation:write pazira.settings:read
+        pazira.settings:write pazira.reports:read core.ai:use core.agents:write core.approvals:write
+      SESSION_SECRET: dev-only-session-secret-dev-only-session
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel:4318
+    ports: ["${WEB_PORT:-3000}:3000"]
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:3000/api/healthz"]
+      interval: 5s
+      retries: 30
+    depends_on:
+      api: { condition: service_healthy }
+      core: { condition: service_healthy }
+
+  portal: # the new-hire portal: http://localhost:3002/welcome/<invitation code>
+    build:
+      context: .
+      dockerfile: deploy/docker/next.Dockerfile
+      args: { APP: portal, MIRROR: "${MIRROR:-docker.io}" }
+      secrets: [ca]
+    image: pazira/portal:dev
+    environment:
+      API_INTERNAL_URL: http://api:8000
+      APP_URL: http://localhost:${PORTAL_PORT:-3002}/welcome
+      # Core's issuer as browsers reach it (and as tokens name it); this server reaches Core on
+      # the compose network (CORE_INTERNAL_URL)
+      OIDC_ISSUER: http://localhost:${CORE_PORT:-8080}
+      OIDC_INTERNAL_URL: http://core:8080
+      OIDC_CLIENT_ID: pazira-portal
+      OIDC_SCOPES: openid profile pazira.portal:read pazira.portal:write
+      SESSION_SECRET: dev-only-portal-secret-dev-only-portal-secret
+    ports: ["${PORTAL_PORT:-3002}:3000"]
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:3000/welcome/api/healthz"]
+      interval: 5s
+      retries: 30
+    depends_on:
+      api: { condition: service_healthy }
+      core: { condition: service_healthy }
+
+  # S3 for documents and signed contracts (object lock on, like the in-country storage). MinIO's own
+  # images are no longer published (minio/minio and minio/mc are gone from Docker Hub and Quay);
+  # Silo (pgsty/minio, pgsty/mc) is a maintained build of the same server and client.
+  minio:
+    image: ${MIRROR:-docker.io}/pgsty/minio:RELEASE.2026-08-04T00-00-00Z
+    command: ["server", "/data", "--console-address", ":9001"]
+    environment:
+      MINIO_ROOT_USER: pazira
+      MINIO_ROOT_PASSWORD: dev-only-minio-secret
+      MINIO_SITE_REGION: ir-thr-1
+      # The API asks for SSE-S3 on every object and MinIO refuses that without a KMS key. A static
+      # key is enough locally: base64 of the fictional "pazira-dev-only-kms-key-32-bytes".
+      MINIO_KMS_SECRET_KEY: pazira-dev:cGF6aXJhLWRldi1vbmx5LWttcy1rZXktMzItYnl0ZXM= # gitleaks:allow
+    ports: ["${MINIO_CONSOLE_PORT:-9001}:9001"]
+    healthcheck: { test: ["CMD", "mc", "ready", "local"], interval: 3s, retries: 30 }
+    volumes: [minio:/data]
+
+  minio-init: # the lock-enabled bucket the API writes to, and Core's bucket
+    image: ${MIRROR:-docker.io}/pgsty/mc:RELEASE.2026-09-16T00-00-00Z
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - mc alias set local http://minio:9000 pazira dev-only-minio-secret
+        && mc mb --ignore-existing --with-lock local/pazira
+        && mc mb --ignore-existing local/resana-core
+    depends_on:
+      minio: { condition: service_healthy }
+
+  postgres:
+    image: ${MIRROR:-docker.io}/library/postgres:18-alpine
+    environment: { POSTGRES_PASSWORD: postgres }
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U pazira -d pazira"], interval: 3s, retries: 30 }
+    ports: ["${PG_PORT:-5432}:5432"]
+    volumes:
+      - pg:/var/lib/postgresql
+      - ./deploy/compose/postgres-init.sql:/docker-entrypoint-initdb.d/10-pazira.sql:ro
+      - ./platform/core/deploy/docker/postgres-init-core.sql:/docker-entrypoint-initdb.d/20-core.sql:ro
+
+  valkey:
+    image: ${MIRROR:-docker.io}/valkey/valkey:9-alpine
+    healthcheck: { test: ["CMD", "valkey-cli", "ping"], interval: 3s, retries: 30 }
+
+  redpanda:
+    image: ${MIRROR:-docker.io}/redpandadata/redpanda:v26.2.2
+    command:
+      - redpanda
+      - start
+      - --mode=dev-container
+      - --smp=1
+      - --overprovisioned
+      - --kafka-addr=internal://0.0.0.0:9092
+      - --advertise-kafka-addr=internal://redpanda:9092
+    healthcheck: { test: ["CMD", "rpk", "cluster", "health", "--exit-when-healthy"], interval: 5s, retries: 30 }
+
+  clamav: # Core scans every upload with it, as in production (its signatures load in ~1 min)
+    image: ${MIRROR:-docker.io}/clamav/clamav:stable
+    healthcheck: { test: ["CMD", "clamdcheck.sh"], interval: 10s, retries: 30, start_period: 2m }
+
+  otel: # Grafana + Prometheus + Loki + Tempo in one container
+    image: ${MIRROR:-docker.io}/grafana/otel-lgtm:0.37.0
+    ports: ["${GRAFANA_PORT:-3001}:3000"]
+    # The image's own probe, with time to start: its servers can need over a minute on a busy
+    # laptop or runner, and without a start period `up --wait` fails on a slow start.
+    healthcheck: { start_period: 5m, start_interval: 5s }
+
+  mailpit:
+    image: ${MIRROR:-docker.io}/axllent/mailpit:v1.31
+    ports: ["${MAILPIT_PORT:-8025}:8025"]
+
+volumes:
+  pg: {}
+  minio: {}
+
+secrets:
+  ca: # the CA of a TLS-intercepting proxy for image builds (BUILD_CA_FILE); empty by default
+    file: ${BUILD_CA_FILE:-./deploy/docker/no-ca.pem}
