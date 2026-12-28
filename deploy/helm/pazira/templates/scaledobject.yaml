@@ -1,0 +1,52 @@
+{{- /*
+KEDA ScaledObjects. The resana-service library renders one per component with keda.enabled; its
+triggers are CPU, cron windows and Kafka lag. The journeys worker also scales on the journey timers
+that are due (ADR 0015), which the library cannot express yet, so its ScaledObject is rendered here
+and the library is given the same values with journeys' KEDA switched off: KEDA allows only one
+ScaledObject per workload.
+*/ -}}
+{{- $journeys := .Values.components.journeys | default dict -}}
+{{- $keda := $journeys.keda | default dict -}}
+{{- $due := $keda.dueTimers | default dict -}}
+{{- if and $journeys.enabled $keda.enabled $due.enabled }}
+{{- $values := deepCopy .Values -}}
+{{- $_ := set $values.components.journeys.keda "enabled" false -}}
+{{ include "resana-service.scaledobjects" (dict "Values" $values "Release" .Release "Chart" .Chart "Capabilities" .Capabilities "Template" .Template "Files" .Files) }}
+{{- $fullname := include "resana-service.fullname" . }}
+---
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata:
+  name: {{ $fullname }}-journeys
+  labels:
+    {{- include "resana-service.componentLabels" (dict "root" $ "name" "journeys") | nindent 4 }}
+spec:
+  scaleTargetRef: { name: {{ $fullname }}-journeys }
+  minReplicaCount: {{ $keda.minReplicas | default 1 }}
+  maxReplicaCount: {{ $keda.maxReplicas | default 10 }}
+  triggers:
+    {{- with $keda.cpu }}
+    - type: cpu
+      metricType: Utilization
+      metadata: { value: {{ . | quote }} }
+    {{- end }}
+    {{- range $keda.cron }}
+    - type: cron
+      metadata:
+        timezone: Asia/Tehran
+        start: {{ .start | quote }}
+        end: {{ .end | quote }}
+        desiredReplicas: {{ .replicas | quote }}
+    {{- end }}
+    # Timers due now and not yet fired: the worker's own gauge, counted with the same cross-tenant
+    # session that claims them (every replica reports the same total, hence max).
+    - type: prometheus
+      metadata:
+        serverAddress: {{ required "components.journeys.keda.dueTimers.prometheus is required" $due.prometheus | quote }}
+        query: {{ printf "max(pazira_journey_timers_due{namespace=%q,service=%q})" .Release.Namespace (printf "%s-journeys" $fullname) | quote }}
+        threshold: {{ $due.perReplica | default 100 | quote }}
+        activationThreshold: "0"
+        ignoreNullValues: "true"
+{{- else }}
+{{ include "resana-service.scaledobjects" . }}
+{{- end }}
