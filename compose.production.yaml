@@ -1,0 +1,122 @@
+# Standalone production file. Core, PostgreSQL, Redis, object storage and the broker are external.
+name: pazira
+x-env: &app-env
+  PAZIRA_ENV: prod
+  PAZIRA_ROOT_PATH: ""
+  PAZIRA_PUBLIC_URL: ${PAZIRA_WEB_URL:?required}
+  PAZIRA_WEB_URL: ${PAZIRA_WEB_URL:?required}
+  PAZIRA_DATABASE_URL: ${PAZIRA_DATABASE_URL:?required}
+  PAZIRA_REDIS_URL: ${PAZIRA_REDIS_URL:?required}
+  PAZIRA_KAFKA_BOOTSTRAP: ${RESANA_KAFKA_BOOTSTRAP:?required}
+  PAZIRA_SECRET_KEY: ${PAZIRA_SECRET_KEY:?required}
+  PAZIRA_OIDC_ISSUER: ${CORE_PUBLIC_URL:?required}
+  PAZIRA_OIDC_JWKS_URL: ${CORE_INTERNAL_URL:?required}/.well-known/jwks.json
+  PAZIRA_VAGHT_API_URL: ${PAZIRA_VAGHT_API_URL:-http://vaght-api:8000}
+  PAZIRA_PLATFORM_API_URL: ${CORE_INTERNAL_URL:?required}/platform/v1
+  PAZIRA_PLATFORM_TOKEN_URL: ${CORE_INTERNAL_URL:?required}/oauth/token
+  PAZIRA_PLATFORM_CLIENT_ID: pazira-api
+  PAZIRA_PLATFORM_CLIENT_SECRET: ${PAZIRA_PLATFORM_CLIENT_SECRET:?required}
+  PAZIRA_MCP_ALLOWED_HOSTS: '["pazira-api:8000"]'
+  PAZIRA_PORTAL_URL: ${PAZIRA_PORTAL_ORIGIN:?required}/welcome
+  PAZIRA_S3_ENDPOINT: ${PAZIRA_S3_ENDPOINT:?required}
+  PAZIRA_S3_ACCESS_KEY: ${PAZIRA_S3_ACCESS_KEY:?required}
+  PAZIRA_S3_SECRET_KEY: ${PAZIRA_S3_SECRET_KEY:?required}
+  PAZIRA_S3_BUCKET: ${PAZIRA_S3_BUCKET:?required}
+  PAZIRA_S3_REGION: ${PAZIRA_S3_REGION:?required}
+  PAZIRA_S3_OBJECT_LOCK: "true"
+services:
+  pazira-migrate:
+    networks: [products]
+    build:
+      context: .
+      dockerfile: deploy/docker/python.Dockerfile
+      args: { APP: api }
+    command: ["pazira_api.migrate", "upgrade", "head"]
+    environment:
+      <<: *app-env
+      PAZIRA_DATABASE_URL: ${PAZIRA_MIGRATION_DATABASE_URL:?required}
+
+  pazira-api:
+    networks:
+      products:
+        aliases: [pazira-api]
+    build:
+      context: .
+      dockerfile: deploy/docker/python.Dockerfile
+      args: { APP: api }
+    command: ["pazira_api"]
+    environment: *app-env
+    restart: unless-stopped
+    expose: ["8000"]
+    depends_on:
+      pazira-migrate: { condition: service_completed_successfully }
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://localhost:8000/readyz', timeout=3)"]
+      start_period: 25s
+      interval: 20s
+      timeout: 5s
+      retries: 5
+
+  pazira-journeys:
+    networks: [products]
+    build:
+      context: .
+      dockerfile: deploy/docker/python.Dockerfile
+      args: { APP: journeys }
+    command: ["pazira_journeys"]
+    environment: *app-env
+    restart: unless-stopped
+    depends_on:
+      pazira-api: { condition: service_healthy }
+
+  pazira-web:
+    networks: [products]
+    build:
+      context: .
+      dockerfile: deploy/docker/next.Dockerfile
+      args: { APP: web }
+    expose: ["3000"]
+    restart: unless-stopped
+    depends_on:
+      pazira-api: { condition: service_healthy }
+    environment:
+      API_INTERNAL_URL: http://pazira-api:8000
+      APP_URL: ${PAZIRA_WEB_URL:?required}
+      RESANA_HIRE_COPILOT_URL: ${CORE_PUBLIC_URL:?required}/copilot
+      RESANA_COPILOT_URL: ${CORE_PUBLIC_URL:?required}/copilot
+      RESANA_WORKFLOWS_URL: ${RESANA_WORKFLOWS_URL:-${CORE_PUBLIC_URL:-}/copilot}
+      OIDC_ISSUER: ${CORE_PUBLIC_URL:?required}
+      OIDC_INTERNAL_URL: ${CORE_INTERNAL_URL:?required}
+      OIDC_CLIENT_ID: pazira
+      OIDC_SCOPES: >-
+        openid profile pazira.new_hires:read pazira.new_hires:write pazira.templates:read
+        pazira.templates:write pazira.contracts:read pazira.contracts:write pazira.documents:read
+        pazira.documents:write pazira.tasks:read pazira.tasks:write pazira.checkins:read
+        pazira.checkins:write pazira.probation:read pazira.probation:write pazira.settings:read
+        pazira.settings:write pazira.reports:read core.ai:use core.agents:write core.approvals:write
+      SESSION_SECRET: ${PAZIRA_SESSION_SECRET:?required}
+
+  pazira-portal:
+    networks: [products]
+    build:
+      context: .
+      dockerfile: deploy/docker/next.Dockerfile
+      args: { APP: portal }
+    expose: ["3000"]
+    restart: unless-stopped
+    depends_on:
+      pazira-api: { condition: service_healthy }
+    environment:
+      API_INTERNAL_URL: http://pazira-api:8000
+      APP_URL: ${PAZIRA_PORTAL_ORIGIN:?required}/welcome
+      OIDC_ISSUER: ${CORE_PUBLIC_URL:?required}
+      OIDC_INTERNAL_URL: ${CORE_INTERNAL_URL:?required}
+      OIDC_CLIENT_ID: pazira-portal
+      OIDC_SCOPES: openid profile pazira.portal:read pazira.portal:write
+      SESSION_SECRET: ${PAZIRA_PORTAL_SESSION_SECRET:?required}
+
+networks:
+  # Coolify reads this name before variable expansion. Override with a second Compose file.
+  products:
+    external: true
+    name: resana-production
