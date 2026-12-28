@@ -1,0 +1,2 @@
+{{- $generated := printf "https://github.com/resana-ai/%s/blob/main/docs/runbooks/" (include "resana-service.fullname" .) -}}
+{{ include "resana-service.slos" . | replace $generated "https://github.com/resana-ai/pazir/blob/main/docs/runbooks/" }}
