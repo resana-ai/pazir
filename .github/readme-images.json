@@ -1,0 +1,19 @@
+{
+  "apps/web/public/reference/mark.svg": "a0af6dce306eeb46f5fd036390ef2976645007f50643861d0129d5c2608f1b88",
+  "docs/guide/badges/agents.svg": "92ae001a20ec0895e0eeb6c0bb045587182b91148108f7da66b7b1f51f723e4a",
+  "docs/guide/badges/features.svg": "39d19abb593e191b756fb3658b145666f0db8f0f070567b7027bcae9c2a07c41",
+  "docs/guide/badges/interfaces.svg": "635248c6f3c53e5e0b1b43524c9385108486c6c48a295ae6323d1145d9628e32",
+  "docs/guide/badges/kubernetes.svg": "0b607267b0470d6f154236b0fdd8a16270f946b4cbc8154b068ba09f0f18c6d8",
+  "docs/guide/figures/ai.svg": "9a532d3ec52506de78f984ab6a12dc882a58e0c8a4cc3f07323cc823671106d8",
+  "docs/guide/figures/guide-hire-intake.svg": "123f469909bd80d59464a0ade902c523c7ea0754ff872f5a3d0547d3e9963741",
+  "docs/guide/figures/infrastructure.svg": "00b37a41740442eeb4f1fabdcbb55b10a11dd629739fb9e5f4152a0e32d85a79",
+  "docs/guide/figures/kubernetes.svg": "b9aa6284e46726c496cdc5bea6d30cb545db1682e4404a364dd6d93158177691",
+  "docs/images/assistant-guide.png": "043aae256170aaa5b923747a5990af043f29f9f47bd2136370b25d75a04d16ce",
+  "docs/images/journey.gif": "7ddcdaa6c60fc4578fad102173d1f6f3d03521b4fecf69b1930eb5306da3fc0d",
+  "docs/images/journey.png": "9726e7adf24d64202f36a908d4f188f10c84fe510d1b38c43db866302e0fa3a4",
+  "docs/images/manual-dark.png": "ebe19a6e4ae38870cb7888c6ae4f7c0a5b3af116c5bfed65094b656b10a42594",
+  "docs/images/resana-dark.png": "7f9b95b167a2498e9ed10e6efc9e6fe607a7f08944c95304d8ce02fb42c59bab",
+  "docs/images/system-design.png": "bb35ed4a5bb8aeefe0d38de60087aea3141f766a1ee4a161c862863bc74f221a",
+  "docs/images/system-design.svg": "589762367ac97e5ee9c8b18d5397c89b8d4165acb87edc2fe4c6ba8baaffb0e1",
+  "docs/images/workspace.png": "36e50d2a8a8c92ac62beda20805b0dcd3f905ca8dc6e0ffff68a2975eed5aba7"
+}
