@@ -1,0 +1,79 @@
+name: docs
+on:
+  pull_request:
+    paths:
+      [
+        "docs/**",
+        "README*.md",
+        "DEVELOPMENT.md",
+        "apps/web/e2e/demo.spec.ts",
+        "apps/portal/e2e/demo.spec.ts",
+        "apps/api/src/pazira_api/settings.py",
+        ".env.example",
+      ]
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@18d369b23da25a81e9458561248e1aafff6a70fa # v10.3.1
+      - run: sudo apt-get update && sudo apt-get install --yes graphviz
+      - name: Diagrams must render
+        run: uv run --group docs python docs/diagrams/render.py
+      - name: DEVELOPMENT.md configuration table matches Settings
+        run: uv run python scripts/config_table.py --check
+      - uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2.9.0
+        with:
+          args: --no-progress --exclude-path docs/media README.md DEVELOPMENT.md "docs/**/*.md"
+          fail: true
+
+  media:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@18d369b23da25a81e9458561248e1aafff6a70fa # v10.3.1
+      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: sudo apt-get update && sudo apt-get install --yes graphviz ffmpeg
+      - name: Render diagrams
+        run: uv run --group docs python docs/diagrams/render.py
+      - run: pnpm install --frozen-lockfile
+      - name: Start the product with demo data
+        run: docker compose up --build --detach --wait && make seed-demo
+      - run: pnpm --filter web exec playwright install --with-deps chromium
+      - name: Screenshots and demo videos
+        run: |
+          pnpm --filter web exec playwright test --project=demo
+          pnpm --filter portal exec playwright test --project=demo
+      - name: GIF + MP4
+        run: ./docs/make-gifs.sh
+      - name: Social preview (1280×640)
+        run: pnpm --filter web exec node scripts/social-preview.mjs
+      - name: Coverage badge JSON
+        run: |
+          uv sync --locked --all-packages
+          uv run pytest -m "not integration and not contract" --cov --cov-report=xml -q
+          uv run python scripts/coverage_badge.py coverage.xml > docs/media/coverage.json
+      - uses: peter-evans/create-pull-request@5f6978faf089d4d20b00c7766989d076bb2fc7f1 # v8.1.1
+        with:
+          branch: docs/media-${{ github.event.release.tag_name || github.run_id }}
+          title: "docs: refresh screenshots, GIFs and diagrams"
+          add-paths: docs/media
+          labels: auto-merge
