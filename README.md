@@ -60,10 +60,26 @@ A new colleague starts on Saturday. Import the confirmed hire or enter it once, 
 | 2 | [Review onboarding documents](docs/guide/en/features.md#topic-document-review) | Check the latest review status for every required document. |
 | 3 | [Review first-week blockers](docs/guide/en/features.md#topic-week-one) | Follow a waiting task back to its prerequisite and identify who can unblock it. |
 
+**[Track fifteen onboarding tasks by person, owner and due date.](docs/guide/en/features.md)**
+
+![Track fifteen onboarding tasks by person, owner and due date.](docs/images/workflow.png)
+
 > [!TIP]
 > **Each task has an owner and a due date.** Use a private copy when editing a contract. Submit a specific revision for legal review. If a reviewer sends it back, edit a new revision and check the review counter before sharing it with a new hire.
 
 A new contract-template revision starts with two independent legal reviews by default. Reviewers need the legal reviewer role and template write permission. Editing, submitting and approving are distinct steps.
+
+**[Review eight tasks assigned to one new hire and see which are required.](docs/guide/en/features.md)**
+
+![Review eight tasks assigned to one new hire and see which are required.](docs/images/detail.png)
+
+### Move a start date without losing a handoff
+
+Check the team calendar before changing a start date. Open the new hire’s record and preview which deadlines would move. Confirm the change only after reviewing the affected tasks.
+
+**[Plan a month around eight start dates and the tasks due around them.](docs/guide/en/features.md)**
+
+![Plan a month around eight start dates and the tasks due around them.](docs/images/page.png)
 
 ## AI agents and human review
 
@@ -107,6 +123,10 @@ sequenceDiagram
 
 > [!CAUTION]
 > Changing one clause can invalidate an earlier review. Compare the exact revision being sent with the revision each reviewer approved.
+
+**[Check first-day readiness and preview a revised start date.](docs/guide/en/features.md)**
+
+![Check first-day readiness and preview a revised start date.](docs/images/context.png)
 
 ## System design
 
@@ -252,6 +272,8 @@ The sample chart renders **45 Kubernetes objects** without test hooks. Open the 
 <a href="docs/releases.md"><img src="docs/guide/badges/ghcr.svg" alt="GHCR" height="28"></a>
 <a href=".github/workflows/release.yml"><img src="docs/guide/badges/signatures.svg" alt="Signatures" height="28"></a>
 </p>
+
+[Download the release package](https://github.com/resana-ai/pazir/releases) · [Browse GitHub Packages](https://github.com/orgs/resana-ai/packages)
 
 Before rolling out Pazira, match the signed container images to the Helm chart and Git commit. The [release guide](docs/releases.md) lists the image paths, checksums and verification commands.
 
