@@ -1,5 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { expect, type Page, test } from "@playwright/test";
+import fa from "../src/i18n/messages/fa.json" with { type: "json" };
 import { at, expectAccessible, langOf, onceOnly, type Person, signIn } from "./helpers";
 
 /**
@@ -46,18 +47,21 @@ test("HR writes their own welcome letter and the legal reviewer approves it", as
   const own = `نامه‌ی خوش‌آمد آریا ${String(Date.now()).slice(-5)}`;
   await signIn(page, "sara", "/letters");
   const welcome = card(page, "نامه‌ی خوش‌آمد");
-  const write = welcome.getByRole("button", { name: "نوشتن نسخه‌ی اختصاصی" });
+  const write = welcome.getByRole("button", { name: fa.letters.write });
   await expect(welcome.getByText("نمایش متن").first()).toBeVisible(); // the list has loaded
-  test.skip(!(await write.isVisible()), "a draft from an earlier run is still open");
+  const open = welcome
+    .getByText(fa.status.version.draft, { exact: true })
+    .or(welcome.getByText(fa.status.version.in_review, { exact: true }));
+  test.skip(await open.first().isVisible(), "a draft from an earlier run is still open");
   await write.click();
-  const dialog = page.getByRole("dialog", { name: "متن اختصاصی این نامه" });
+  const dialog = page.getByRole("dialog", { name: fa.letters.writeTitle });
   await dialog.getByLabel("عنوان").fill(own);
   await expectAccessible(page);
   await dialog.getByRole("button", { name: "ذخیره" }).click();
   await expect(page.getByText("پیش‌نویس ذخیره شد").first()).toBeVisible();
   const mine = welcome.getByRole("listitem").filter({ hasText: own });
-  await mine.getByRole("button", { name: "ارسال برای بازبینی حقوقی" }).click();
-  await expect(page.getByText("برای بازبینی حقوقی فرستاده شد").first()).toBeVisible();
+  await mine.getByRole("button", { name: fa.letters.submit }).click();
+  await expect(page.getByText(fa.letters.submitted).first()).toBeVisible();
 
   await signIn(page, "lawyer", "/letters");
   await card(page, "نامه‌ی خوش‌آمد")
@@ -92,9 +96,9 @@ test("after both decision makers agree, HR issues the probation letter and downl
     await signIn(page, "sara", review);
   }
   await expect(page.getByRole("heading", { name: "نامه‌ی نتیجه", exact: true })).toBeVisible();
-  const issued = page.getByRole("link", { name: "دریافت پرونده‌ی پرسنلی (ZIP)" });
+  const issued = page.getByRole("link", { name: fa.letters.personnelFile });
   if (!(await issued.isVisible())) {
-    await expect(page.getByText("از قالب بازبینی‌شده‌ی نامه ساخته")).toBeVisible();
+    await expect(page.getByText(fa.letters.issueHint, { exact: true })).toBeVisible();
     await page.getByRole("button", { name: "صدور نامه" }).click();
     await expect(page.getByRole("article", { name: "نامه صادر و در پرتال منتشر شد" })).toBeVisible();
   }

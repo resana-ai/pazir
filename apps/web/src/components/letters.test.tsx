@@ -59,7 +59,11 @@ describe("letters", () => {
       data: { id: "ltr_1", body_html: '<article dir="rtl"><h1>نامه‌ی تأیید</h1><p>گرامی</p></article>' },
     });
     renderFa(<LetterPanel issueLetter={issue.issueLetter} hireId="nh_1" issued={false} canIssue />);
+    expect(screen.getByText(m.issueHint)).toBeVisible();
+    expect(screen.queryByRole("link", { name: m.personnelFile })).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: m.issue }));
+    expect(await screen.findByRole("article", { name: m.issuedTitle })).toBeVisible();
+    expect(screen.queryByText(m.issueHint)).not.toBeInTheDocument();
     expect(await screen.findByRole("heading", { name: "نامه‌ی تأیید" })).toBeInTheDocument();
     expect(issue.calls).toHaveLength(1);
     expect(screen.getByRole("link", { name: m.personnelFile })).toHaveAttribute("href", "/api/new-hires/nh_1/export");
