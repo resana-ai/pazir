@@ -59,10 +59,13 @@ test("all three resource illustrations lead to the localized guide sections", as
     const hub = page.locator("#resource-map");
     await expect(hub).toHaveCount(1);
     await expect(hub).toHaveAttribute("dir", "rtl");
-    for (const id of ["handbook", "workflows", "api"]) await expect(hub.locator(`[data-part="${id}"]`)).toBeVisible();
     for (const section of ["handbook", "workflows", "api"]) {
       const href = "/reference/index.html?lang=fa&section=" + section;
+      const pieces = hub.locator(`g.iso-piece[data-part="${section}"]:visible`);
+      await expect(pieces.first()).toBeVisible();
       await expect(hub.locator(`a[href="${href}"]`)).toHaveCount(2);
+      await expect(hub.locator(`ol a[href="${href}"]`)).toBeVisible();
+      await expect(hub.locator(`a[data-pin="${section}"][href="${href}"]`)).toBeVisible();
     }
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   }
