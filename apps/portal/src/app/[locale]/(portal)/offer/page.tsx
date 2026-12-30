@@ -4,6 +4,7 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { ActionButton } from "@/components/action-kit";
 import { acceptOffer, declineOffer } from "@/lib/actions";
 import { api } from "@/lib/api/client";
+import { pageData } from "@/lib/api/page-data";
 import { requireMe } from "@/lib/steps";
 
 type Props = { params: Promise<{ locale: string }> };
@@ -13,7 +14,7 @@ export default async function OfferPage({ params }: Props) {
   await requireMe(locale);
   const t = await getTranslations("offer");
   const lang = (await getLocale()) as "fa" | "en";
-  const { data: offer } = await (await api()).GET("/v1/portal/offer");
+  const offer = pageData(await (await api()).GET("/v1/portal/offer"), "optional");
   if (!offer) return <p className="text-sm text-muted">{t("none")}</p>;
   const summary = offer.summary as Record<string, unknown>;
   const wage = (offer.compensation as { monthly_wage?: { amount: number } } | null)?.monthly_wage;

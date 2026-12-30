@@ -5,6 +5,7 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { Uploader } from "@/components/uploader";
 import { completeUpload, startUpload } from "@/lib/actions";
 import { api } from "@/lib/api/client";
+import { pageData } from "@/lib/api/page-data";
 import { requireMe } from "@/lib/steps";
 
 type Props = { params: Promise<{ locale: string }> };
@@ -24,12 +25,12 @@ export default async function DocumentsPage({ params }: Props) {
   const t = await getTranslations("documents");
   const common = await getTranslations("common");
   const lang = (await getLocale()) as "fa" | "en";
-  const { data } = await (await api()).GET("/v1/portal/documents");
+  const data = pageData(await (await api()).GET("/v1/portal/documents"));
   return (
     <div className="grid gap-4">
       <h1 className="text-xl font-bold">{t("title")}</h1>
       <p className="text-sm leading-6 text-muted">{t("intro")}</p>
-      {(data?.items ?? []).map((doc) => (
+      {(data.items ?? []).map((doc) => (
         <Card
           key={doc.id}
           id={`document-${doc.id}`}

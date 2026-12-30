@@ -3,6 +3,7 @@ import { Card, CardContent } from "@resana/ui/card";
 import { Users } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { api } from "@/lib/api/client";
+import { pageData } from "@/lib/api/page-data";
 import { requireMe } from "@/lib/steps";
 
 type Props = { params: Promise<{ locale: string }> };
@@ -36,10 +37,10 @@ export default async function TeamPage({ params }: Props) {
   const { locale } = await params;
   await requireMe(locale);
   const t = await getTranslations("team");
-  const { data } = await (await api()).GET("/v1/portal/team");
-  const manager = data?.manager as unknown as Person | null | undefined;
-  const buddy = data?.buddy as unknown as Person | null | undefined;
-  const team = (data?.team ?? []) as unknown as Person[];
+  const data = pageData(await (await api()).GET("/v1/portal/team"));
+  const manager = data.manager as unknown as Person | null | undefined;
+  const buddy = data.buddy as unknown as Person | null | undefined;
+  const team = (data.team ?? []) as unknown as Person[];
   return (
     <div className="grid gap-4">
       <h1 className="text-xl font-bold">{t("title")}</h1>

@@ -6,6 +6,7 @@ import { ActionButton } from "@/components/action-kit";
 import { ContractSigner } from "@/components/contract-signer";
 import { contractChallenge, contractPdf, requestChange, signContract } from "@/lib/actions";
 import { api } from "@/lib/api/client";
+import { pageData } from "@/lib/api/page-data";
 import { requireMe } from "@/lib/steps";
 
 type Props = { params: Promise<{ locale: string }> };
@@ -15,7 +16,7 @@ export default async function ContractPage({ params }: Props) {
   await requireMe(locale);
   const t = await getTranslations("contract");
   const lang = (await getLocale()) as "fa" | "en";
-  const { data: contract } = await (await api()).GET("/v1/portal/contract");
+  const contract = pageData(await (await api()).GET("/v1/portal/contract"), "optional");
   if (!contract) return <p className="text-sm text-muted">{t("none")}</p>;
   return (
     <div className="grid gap-4">

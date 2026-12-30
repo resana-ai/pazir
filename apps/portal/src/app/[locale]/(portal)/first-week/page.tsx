@@ -2,6 +2,7 @@ import { Timeline } from "@resana/ui/timeline";
 import { formatDateTime } from "@resana/ui/format";
 import { getLocale, getTranslations } from "next-intl/server";
 import { api } from "@/lib/api/client";
+import { pageData } from "@/lib/api/page-data";
 import { requireMe } from "@/lib/steps";
 
 type Props = { params: Promise<{ locale: string }> };
@@ -19,12 +20,12 @@ export default async function FirstWeekPage({ params }: Props) {
   await requireMe(locale);
   const t = await getTranslations("firstWeek");
   const lang = (await getLocale()) as "fa" | "en";
-  const { data } = await (await api()).GET("/v1/portal/first-week");
-  const items = (data?.items ?? []) as unknown as AgendaItem[];
+  const data = pageData(await (await api()).GET("/v1/portal/first-week"));
+  const items = (data.items ?? []) as unknown as AgendaItem[];
   return (
     <div className="grid gap-4">
       <h1 className="text-xl font-bold">{t("title")}</h1>
-      {data?.address ? <p className="text-sm text-muted">{t("address", { address: data.address })}</p> : null}
+      {data.address ? <p className="text-sm text-muted">{t("address", { address: data.address })}</p> : null}
       {items.length === 0 ? (
         <p className="text-sm text-muted">{t("empty")}</p>
       ) : (
