@@ -2,6 +2,7 @@
 suite has no model, so its answers cannot be asserted live): ranking, grounding and fallbacks.
 Everything that talks to Core is tested against Core (tests/integration/test_copilot.py)."""
 
+import asyncio
 from types import SimpleNamespace
 from typing import Any
 
@@ -107,6 +108,20 @@ class Down:
             self.failures -= 1
             raise Problem(503, "upstream-unavailable", "Resana Core is unavailable")
         self.registered.append(prompt_id)
+
+
+async def test_shutdown_wakes_registration_backoff_without_another_call() -> None:
+    shutdown = asyncio.Event()
+    core = Down(failures=2)
+    task = asyncio.create_task(
+        copilot.register_prompts_until_done(core, delay=25.0, shutdown=shutdown)
+    )
+    await asyncio.sleep(0)
+    assert core.failures == 1
+    shutdown.set()
+    assert await asyncio.wait_for(task, timeout=1) is False
+    assert core.failures == 1
+    assert not core.registered
 
 
 async def test_prompts_are_registered_once_core_answers_and_never_stop_the_api() -> None:

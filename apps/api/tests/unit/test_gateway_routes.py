@@ -18,22 +18,46 @@ REQUEST = {"jsonrpc": "2.0", "id": 1, "method": "tools/list", "params": {}}
 
 
 @pytest.mark.anyio
+async def test_shutdown_finishes_only_the_current_prompt_before_closing() -> None:
+    started = asyncio.Event()
+    replied = asyncio.Event()
+    order: list[str] = []
+
+    async def prompt(*_args: object) -> None:
+        started.set()
+        await replied.wait()
+        order.append("response consumed")
+
+    core = AsyncMock()
+    core.register_prompt.side_effect = prompt
+    core.aclose.side_effect = lambda: order.append("client closed")
+    app = create_app(core)
+    async with app.router.lifespan_context(app):
+        await asyncio.wait_for(started.wait(), timeout=3)
+        asyncio.get_running_loop().call_soon(replied.set)
+    assert order == ["response consumed", "client closed"]
+    core.register_prompt.assert_awaited_once()
+
+
+@pytest.mark.anyio
 async def test_registration_drains_before_closing_its_http_client(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     started = asyncio.Event()
     order: list[str] = []
 
-    async def pending(_platform: object) -> None:
+    async def pending(_platform: object, *, shutdown: asyncio.Event) -> None:
         started.set()
         try:
             await asyncio.Event().wait()
         finally:
             await asyncio.sleep(0)
+            assert shutdown.is_set()
             order.append("registration drained")
 
     core = AsyncMock()
     core.aclose.side_effect = lambda: order.append("client closed")
+    monkeypatch.setattr("pazira_api.main.REGISTRATION_GRACE_SECONDS", 0.02)
     monkeypatch.setattr("pazira_api.main.copilot.register_prompts_until_done", pending)
     app = create_app(core)
     async with app.router.lifespan_context(app):

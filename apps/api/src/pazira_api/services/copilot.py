@@ -112,22 +112,40 @@ PROMPTS: dict[str, dict[str, Any]] = {
 }
 
 
-async def register_prompts(platform: Any) -> None:
+async def register_prompts(platform: Any, *, shutdown: asyncio.Event | None = None) -> bool:
     for prompt_id, spec in PROMPTS.items():
+        if shutdown is not None and shutdown.is_set():
+            return False
         await platform.register_prompt(prompt_id, spec)
+    return True
 
 
 async def register_prompts_until_done(
-    platform: Any, *, attempts: int = 40, delay: float = 2.0
+    platform: Any,
+    *,
+    attempts: int = 40,
+    delay: float = 2.0,
+    shutdown: asyncio.Event | None = None,
 ) -> bool:
     """Register the prompts at Core, retrying until Core answers; never raises, so a Core that is
     not up yet cannot stop the API from starting."""
     for attempt in range(attempts):
         try:
-            await register_prompts(platform)
+            if not await register_prompts(platform, shutdown=shutdown):
+                return False
         except (Problem, OSError) as exc:
             log.warning("prompt_registration_retry", attempt=attempt + 1, error=repr(exc)[:200])
-            await asyncio.sleep(min(delay * 2**attempt, 30.0))
+            if attempt + 1 == attempts:
+                break
+            pause = min(delay * 2**attempt, 30.0)
+            if shutdown is None:
+                await asyncio.sleep(pause)
+            else:
+                try:
+                    await asyncio.wait_for(shutdown.wait(), timeout=pause)
+                except TimeoutError:
+                    continue
+                return False
             continue
         log.info("prompts_registered", prompts=len(PROMPTS))
         return True

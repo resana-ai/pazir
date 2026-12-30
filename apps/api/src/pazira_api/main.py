@@ -27,6 +27,8 @@ from pazira_api.storage import build_vault
 from pazira_api.textguard import TextGuard
 from pazira_common.body_limit import BodyLimit
 
+REGISTRATION_GRACE_SECONDS = 2.0
+
 TAGS = [
     ("me", "The calling user and what they may do in Pazira"),
     ("new-hires", "New hires: register, import, invite, withdraw, timeline and readiness"),
@@ -92,14 +94,22 @@ def create_app(platform: Platform | None = None) -> FastAPI:
             await resources.enter_async_context(mcp_server.session_manager.run())
             # Registration retries in the background while Core starts. Drain any in-flight
             # request before closing the client or leaving the server's cancellation scope.
-            registration = asyncio.create_task(copilot.register_prompts_until_done(platform))
+            shutdown = asyncio.Event()
+            registration = asyncio.create_task(
+                copilot.register_prompts_until_done(platform, shutdown=shutdown)
+            )
             try:
                 yield
             finally:
                 app.state.shutting_down = True
-                registration.cancel()
-                with suppress(asyncio.CancelledError):
-                    await registration
+                shutdown.set()
+                try:
+                    await asyncio.wait({registration}, timeout=REGISTRATION_GRACE_SECONDS)
+                finally:
+                    if not registration.done():
+                        registration.cancel()
+                    with suppress(asyncio.CancelledError):
+                        await registration
 
     app = FastAPI(
         title="pazira API",
