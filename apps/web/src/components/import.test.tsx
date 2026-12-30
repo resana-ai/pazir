@@ -58,10 +58,14 @@ describe("CSV import", () => {
     expect(String(sent.get("idempotency_key"))).toMatch(/[0-9a-f-]{36}/);
     expect(screen.getByRole("button", { name: m.errorFile })).toBeEnabled();
 
-    await user.click(screen.getByRole("button", { name: /ثبت ۲ ردیف/ }));
+    const commit = screen.getByRole("button", { name: /ثبت ۲ ردیف/ });
+    await waitFor(() => expect(commit).toBeEnabled());
+    expect(run.forms).toHaveLength(1);
+    await user.click(commit);
     await waitFor(() => expect(router.pushed).toEqual(["/new-hires/import/imp_2"]));
     const imported = run.forms[1] as FormData;
     expect(imported.get("dry_run")).toBe("false");
+    expect(imported.get("file")).toEqual(sent.get("file"));
     // a new key: the import is another request than the check
     expect(imported.get("idempotency_key")).not.toBe(sent.get("idempotency_key"));
     await toasted("۲");
