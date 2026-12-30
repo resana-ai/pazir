@@ -13,7 +13,7 @@ test("the home page lists the steps and the next one", async ({ page }) => {
 test("my letters: what HR issued, or that nothing was issued yet", async ({ page }) => {
   await signIn(page, "niloofar", "/letters");
   await expect(page.getByRole("heading", { level: 1, name: "نامه‌های من" })).toBeVisible();
-  await expect(page.getByText("هنوز نامه‌ای برایتان صادر نشده است.")).toBeVisible();
+  await expect(page.getByText("هنوز نامه‌ای برایتان نیامده است.")).toBeVisible();
   await expectAccessible(page);
 });
 
@@ -30,12 +30,17 @@ test("the contract is read to the end, then signed with a one-time code", async 
   test.skip(await page.getByText("منتظر امضای کارفرما").isVisible(), "signed in an earlier run of the stack");
   const contract = page.getByRole("article", { name: "قرارداد کار" });
   await contract.evaluate((element) => element.scrollTo(0, element.scrollHeight));
-  await expect(page.getByText("تا انتهای قرارداد خواندید.")).toBeVisible();
+  await expect(page.getByText("قرارداد را تا آخر خواندید.")).toBeVisible();
+  const requestCode = page.getByRole("button", { name: "ارسال کد امضا" });
+  await expect(requestCode).toBeEnabled();
   await expectAccessible(page);
   const asked = Date.now();
-  await page.getByRole("button", { name: "ارسال کد امضا" }).click();
+  await requestCode.click();
+  const sign = page.getByRole("button", { name: "امضای قرارداد", exact: true });
+  await expect(sign).toBeDisabled();
   await page.getByLabel("کد ۶ رقمی — 1").fill(await texted(request, MOBILE.niloofar, asked));
-  await page.getByRole("button", { name: "امضای قرارداد" }).click();
+  await expect(sign).toBeEnabled();
+  await sign.click();
   await expect(page).toHaveURL(/\/welcome\/?$/);
   await expect(page.getByRole("heading", { level: 1 })).toContainText("نیلوفر");
 });
