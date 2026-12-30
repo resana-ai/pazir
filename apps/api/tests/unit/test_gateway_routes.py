@@ -1,5 +1,6 @@
 """Core uses the manifest's exact URL and a delegated bearer, without redirects."""
 
+import asyncio
 from unittest.mock import AsyncMock
 
 import pytest
@@ -14,6 +15,30 @@ HEADERS = {
     "MCP-Protocol-Version": "2025-06-18",
 }
 REQUEST = {"jsonrpc": "2.0", "id": 1, "method": "tools/list", "params": {}}
+
+
+@pytest.mark.anyio
+async def test_registration_drains_before_closing_its_http_client(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    started = asyncio.Event()
+    order: list[str] = []
+
+    async def pending(_platform: object) -> None:
+        started.set()
+        try:
+            await asyncio.Event().wait()
+        finally:
+            await asyncio.sleep(0)
+            order.append("registration drained")
+
+    core = AsyncMock()
+    core.aclose.side_effect = lambda: order.append("client closed")
+    monkeypatch.setattr("pazira_api.main.copilot.register_prompts_until_done", pending)
+    app = create_app(core)
+    async with app.router.lifespan_context(app):
+        await asyncio.wait_for(started.wait(), timeout=3)
+    assert order == ["registration drained", "client closed"]
 
 
 @pytest.mark.parametrize(

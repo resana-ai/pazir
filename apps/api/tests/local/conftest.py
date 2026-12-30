@@ -33,22 +33,23 @@ SCOPES = frozenset(scope for _, scope in CATALOG.values()) | {
 }
 
 
+async def run(url: str, *statements: str) -> None:
+    connection = await asyncpg.connect(url)
+    try:
+        for statement in statements:
+            await connection.execute(statement)
+    finally:
+        await connection.close()
+
+
 @pytest.fixture(scope="session")
-def local_urls(request: pytest.FixtureRequest) -> Iterator[tuple[str, str]]:
+def local_template(request: pytest.FixtureRequest) -> Iterator[tuple[str, str]]:
     admin = os.environ.get("PAZIRA_TEST_PG_ADMIN")
     if not admin:
         admin = request.getfixturevalue("postgres").get_connection_url().replace("+asyncpg", "")
     name = f"pazira_local_{secrets.token_hex(4)}"
     base = admin.rsplit("/", 1)[0]
     owner = f"{base}/{name}".replace("postgresql://", "postgresql+asyncpg://")
-
-    async def run(url: str, *statements: str) -> None:
-        connection = await asyncpg.connect(url)
-        try:
-            for statement in statements:
-                await connection.execute(statement)
-        finally:
-            await connection.close()
 
     asyncio.run(run(admin, f"CREATE DATABASE {name}"))
     from alembic import command
@@ -71,9 +72,23 @@ def local_urls(request: pytest.FixtureRequest) -> Iterator[tuple[str, str]]:
             f"GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO {ROLE}",
         )
     )
-    host = owner.split("@", 1)[1]
-    yield owner, f"postgresql+asyncpg://{ROLE}:{ROLE}@{host}"
+    yield admin, name
     asyncio.run(run(admin, f"DROP DATABASE IF EXISTS {name} WITH (FORCE)"))
+
+
+@pytest.fixture
+def local_urls(local_template: tuple[str, str]) -> Iterator[tuple[str, str]]:
+    """Give each test its own tasks, settings, migration state and transaction boundaries."""
+    admin, template = local_template
+    name = f"pazira_case_{secrets.token_hex(6)}"
+    base = admin.rsplit("/", 1)[0]
+    owner = f"{base}/{name}".replace("postgresql://", "postgresql+asyncpg://")
+    host = owner.split("@", 1)[1]
+    asyncio.run(run(admin, f"CREATE DATABASE {name} TEMPLATE {template}"))
+    try:
+        yield owner, f"postgresql+asyncpg://{ROLE}:{ROLE}@{host}"
+    finally:
+        asyncio.run(run(admin, f"DROP DATABASE {name} WITH (FORCE)"))
 
 
 class RecordingCore:

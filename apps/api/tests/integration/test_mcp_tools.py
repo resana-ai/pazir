@@ -12,8 +12,10 @@ import pytest
 from httpx import AsyncClient
 
 from pazira_api import mcp as mcp_module
+from pazira_api.db import tenant_session
 from pazira_api.mcp.tools import CATALOG
 from pazira_api.services import journeys
+from pazira_api.services.settings import work_calendar
 
 pytestmark = [pytest.mark.integration, pytest.mark.anyio]
 
@@ -535,16 +537,21 @@ async def test_agents_read_the_calendar_as_days_names_and_statuses(
     # the default window is the next fortnight; an open check-in sits on the day it closes
     assert abs((date.fromisoformat((await agent.ok("get_calendar"))["from"]) - today).days) <= 1
     await fire_until(scenario, start + timedelta(days=31))
+    async with tenant_session(scenario.app.state.sessionmaker, scenario.org()) as session:
+        calendar = await work_calendar(session, scenario.org())
+    # A Friday or holiday moves the check-in to the next company working day.
+    day_60 = calendar.next_working_day(start + timedelta(days=60))
     check_ins = await agent.ok(
         "get_calendar",
         from_date=(start + timedelta(days=25)).isoformat(),
-        to_date=(start + timedelta(days=60)).isoformat(),
+        to_date=day_60.isoformat(),
         kinds=["check_in"],
     )
     assert check_ins["kinds"] == ["check_in"]
     d30 = next(e for e in check_ins["events"] if e["milestone"] == "d30")
     assert (d30["status"], d30["count"], d30["display_name"]) == ("open", 2, "نیلوفر رضایی")
-    assert any(e["milestone"] == "d60" and e["status"] == "planned" for e in check_ins["events"])
+    d60 = next(e for e in check_ins["events"] if e["milestone"] == "d60")
+    assert (d60["status"], d60["day"]) == ("planned", day_60.isoformat())
 
     assert "validation-error" in await agent.refused("get_calendar", from_date="2026-13-01")
     assert "validation-error" in await agent.refused("get_calendar", kinds=["wages"])

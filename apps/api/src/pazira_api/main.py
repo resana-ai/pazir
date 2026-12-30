@@ -1,6 +1,6 @@
 import asyncio
 from collections.abc import AsyncIterator
-from contextlib import asynccontextmanager
+from contextlib import AsyncExitStack, asynccontextmanager, suppress
 from typing import Any
 
 from fastapi import FastAPI
@@ -84,19 +84,22 @@ def create_app(platform: Platform | None = None) -> FastAPI:
             tool_deps.calls = RedisKeep(redis)
             store = Spare(RedisStore(redis), store)
         app.state.idempotency = store
-        # the copilot's prompts are registered with Core's AI layer in the background: it retries
-        # until Core answers and a failure never stops the API
-        registration = asyncio.create_task(copilot.register_prompts_until_done(platform))
-        async with mcp_server.session_manager.run():
+        async with AsyncExitStack() as resources:
+            resources.push_async_callback(engine.dispose)
+            resources.push_async_callback(platform.aclose)
+            if redis is not None:
+                resources.push_async_callback(redis.aclose)
+            await resources.enter_async_context(mcp_server.session_manager.run())
+            # Registration retries in the background while Core starts. Drain any in-flight
+            # request before closing the client or leaving the server's cancellation scope.
+            registration = asyncio.create_task(copilot.register_prompts_until_done(platform))
             try:
                 yield
             finally:
-                registration.cancel()
                 app.state.shutting_down = True
-                if redis is not None:
-                    await redis.aclose()
-                await platform.aclose()
-                await engine.dispose()
+                registration.cancel()
+                with suppress(asyncio.CancelledError):
+                    await registration
 
     app = FastAPI(
         title="pazira API",
