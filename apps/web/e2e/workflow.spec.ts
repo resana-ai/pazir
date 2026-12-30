@@ -19,12 +19,13 @@ test("the product tour supports keyboard pinning and reduced motion", async ({ p
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 });
 
-test("a new visitor can find product help and keep their theme", async ({ page }) => {
+test("a new visitor can find product help and keep their theme", async ({ page, hasTouch }) => {
   await page.emulateMedia({ colorScheme: "light" });
   await page.goto("/en");
   const root = page.locator("html");
   await expect(root).toHaveAttribute("data-theme", "dark");
-  await page.locator(".public-nav summary").click();
+  const summary = page.locator(".public-nav summary");
+  await summary.click();
   for (const section of ["handbook", "workflows", "events", "api"]) {
     await expect(page.locator(`.nav-options a[href="/reference/index.html?lang=en&section=${section}"]`)).toHaveCount(
       1,
@@ -32,15 +33,36 @@ test("a new visitor can find product help and keep their theme", async ({ page }
   }
   await page.keyboard.press("Escape");
   await expect(page.locator(".nav-options")).toBeHidden();
-  await page.locator(".public-tools button").click();
-  await page.getByRole("menuitemradio").first().click();
+  await expect(summary).toBeFocused();
+
+  const theme = page.locator(".public-tools button");
+  const light = page.getByRole("menuitemradio", { name: "Light", exact: true });
+  await theme.press("Enter");
+  await expect(light).toBeFocused();
+  await light.press("Escape");
+  await expect(theme).toBeFocused();
+  await expect(root).toHaveAttribute("data-theme", "dark");
+
+  if (hasTouch) {
+    await theme.tap();
+    await light.tap();
+  } else {
+    await theme.click();
+    await light.click();
+  }
   await expect(root).toHaveAttribute("data-theme", "light");
   const guide = page.locator(".public-nav .docs-link");
   if (await guide.isVisible()) {
     await guide.click();
   } else {
-    await page.locator(".public-nav summary").click();
-    await page.locator('.nav-options a[href$="/docs"]').click();
+    if (hasTouch) await summary.tap();
+    else await summary.click();
+    await expect(page.getByRole("menu", { includeHidden: true })).toHaveCount(0);
+    await expect(summary).toBeFocused();
+    const docs = page.locator('.nav-options a[href$="/docs"]');
+    await expect(docs).toBeVisible();
+    if (hasTouch) await docs.tap();
+    else await docs.click();
   }
   await page.locator(".guide-search input").fill("API");
   await page.locator('.guide-index a[href="#resource-map"]').click();
