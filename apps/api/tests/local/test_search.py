@@ -8,6 +8,7 @@ from typing import Any
 import pytest
 from fastapi import FastAPI
 from httpx import AsyncClient
+from sqlalchemy import insert
 
 from pazira_api.db import set_tenant
 from pazira_api.domain.calendar import tehran_today
@@ -20,24 +21,29 @@ ORG = "org_local"
 
 async def test_every_new_hire_is_found(client: AsyncClient, app: FastAPI) -> None:
     mark = secrets.token_hex(4)
+    start_date = tehran_today() + timedelta(days=5)
     async with app.state.sessionmaker() as session, session.begin():
         await set_tenant(session, ORG)
-        for n in range(10_000):
-            session.add(
-                NewHire(
-                    id=new_id("nh"),
-                    tenant_id=ORG,
-                    name_fa="آرش میرزایی‌نژاد" if n == 0 else f"همکار {n}",
-                    name_search="",
-                    mobile_cipher="x",
-                    mobile_key=f"{mark}{n}",
-                    mobile_masked="0912***0000",
-                    position_title="سرآشپز شیفت ۲" if n == 0 else "فروشنده",
-                    department=f"آشپزخانه {mark}" if n == 0 else mark,
-                    start_date=tehran_today() + timedelta(days=5),
-                    status="invited",
-                    readiness="ready" if n % 2 else "blocked",
-                )
+        for offset in range(0, 10_000, 500):
+            await session.execute(
+                insert(NewHire),
+                [
+                    {
+                        "id": new_id("nh"),
+                        "tenant_id": ORG,
+                        "name_fa": "آرش میرزایی‌نژاد" if n == 0 else f"همکار {n}",
+                        "name_search": "",
+                        "mobile_cipher": "x",
+                        "mobile_key": f"{mark}{n}",
+                        "mobile_masked": "0912***0000",
+                        "position_title": "سرآشپز شیفت ۲" if n == 0 else "فروشنده",
+                        "department": f"آشپزخانه {mark}" if n == 0 else mark,
+                        "start_date": start_date,
+                        "status": "invited",
+                        "readiness": "ready" if n % 2 else "blocked",
+                    }
+                    for n in range(offset, offset + 500)
+                ],
             )
 
     async def ask(**query: Any) -> dict[str, Any]:
