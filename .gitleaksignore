@@ -3,3 +3,5 @@
 f54e6518f26bb8c80f1cee6a4818b9a122f5791d:.env.example:generic-api-key:18
 # Empty client setting in the public configuration template
 4b5d335aa55a5afd4d82d30c62121f04cd043ce3:.env.example:generic-api-key:17
+# Verified SHA-256 of docs/guide/badges/fastapi.svg in the reviewed image manifest
+62b7bd10a7ab2b4df24008f057b51658aa292b47:.github/readme-images.json:generic-api-key:7
