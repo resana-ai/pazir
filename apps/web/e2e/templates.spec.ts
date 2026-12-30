@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { at, expectAccessible, langOf, onceOnly, signIn } from "./helpers";
 
 /**
- * The organisation's own contract template (seeded): version 1 approved by the lawyer, version 2
+ * The organisation's own contract template (seeded): version 1 approved by legal reviewers, version 2
  * (two remote days, named working days) waiting for review. The comparison marks the words.
  */
 const TEMPLATE = "قرارداد کار موقت آریا";
@@ -44,7 +44,7 @@ test("two versions of a template are compared word by word, right to left", asyn
   await expectAccessible(page);
 });
 
-test("the legal reviewer approves the version under review", async ({ page }, info) => {
+test("two independent legal reviewers approve the submitted version", async ({ page }, info) => {
   test.skip(!onceOnly(info), "changes the demo data; runs once");
   const t = T.fa;
   await signIn(page, "sara", "/templates");
@@ -55,8 +55,21 @@ test("the legal reviewer approves the version under review", async ({ page }, in
 
   await signIn(page, "lawyer", version);
   await expect(page.getByRole("heading", { level: 1, name: t.version2 })).toBeVisible();
+  const record = page.getByRole("button", { name: "ثبت تأیید اول", exact: true });
   const approve = page.getByRole("button", { name: t.approve, exact: true });
-  test.skip(!(await approve.isVisible()), "approved in an earlier run of the stack");
+  await expect(record).toBeVisible();
+  await expect(approve).toBeHidden();
+  await expectAccessible(page);
+  await record.click();
+  await expect(page.getByText("تأیید اول ثبت شد. تأیید بازبین دوم لازم است.")).toBeVisible();
+  await expect(page.getByText(/شما این نسخه را تأیید کرده‌اید/)).toBeVisible();
+  await expect(record).toBeHidden();
+  await expect(approve).toBeHidden();
+
+  await signIn(page, "counsel", version);
+  await expect(page.getByRole("heading", { level: 1, name: t.version2 })).toBeVisible();
+  await expect(page.getByText("۱ از ۲ تأیید حقوقی")).toBeVisible();
+  await expect(approve).toBeVisible();
   await expectAccessible(page);
   await approve.click();
   await expect(page.getByText(t.approved).first()).toBeVisible();

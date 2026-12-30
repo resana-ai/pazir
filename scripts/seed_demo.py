@@ -9,13 +9,13 @@ people would do it:
   organisation with Pazira's console client, so Core installs Pazira, invites the others and
   gives them Pazira's roles; Resana operations (an address in ``CORE_STAFF_EMAILS``) move it to a
   plan in Core's console and publish the demo's labour-law pack;
-* Pazira: HR, the manager, IT, the lawyer and the CEO sign in with the authorization-code flow
+* Pazira: HR, management, IT, two legal reviewers and the CEO use the authorization-code flow
   (PKCE) of the ``pazira`` client, the new hires with ``pazira-portal``'s, and the onboarding
   moves on through the API: a contract waiting for the new hire's signature, one waiting for the
   CEO's, an offer waiting for an answer, a withdrawal, someone in her second month with her
   check-in open and her probation coming due, warehouse staff imported from a CSV with contracts
   approved for one bulk send, and the organisation's own template with version 2 waiting for the
-  lawyer.
+  reviewers.
 
 Running it twice changes nothing: people sign in instead of signing up, and an organisation that
 already has new hires is left alone. ``--env sara`` prints a token of a seeded person and the
@@ -73,6 +73,7 @@ PEOPLE: dict[str, tuple[str, str | None, list[str], str | None]] = {
     "hamed": ("حامد نوری", "employee", [], None),
     "javad": ("جواد رحیمی", "employee", [], None),
     "lawyer": ("لیلا امینی", "employee", ["pazira_legal_reviewer"], None),
+    "counsel": ("مریم رضایی", "employee", ["pazira_legal_reviewer"], None),
     "ceo": ("مهدی صادقی", "employee", ["pazira_signatory"], "09121000001"),
     # new hires: a Resana account of their own and no organisation; they claim the invitation
     # in the portal with the mobile HR registered
@@ -552,6 +553,36 @@ class Story:
             },
         )
 
+    def approve_seed_template(self, version_id: str) -> None:
+        """Have each demo reviewer read and vote on the same submitted draft."""
+        path = f"/v1/template-versions/{version_id}"
+        expected_version = None
+        for index, (who, note) in enumerate(
+            (
+                ("lawyer", "بند دورکاری و مدت محرمانگی بررسی شد."),
+                ("counsel", "ساعت کار و تعهدهای دو طرف بازبینی شد."),
+            )
+        ):
+            current = self.call(who, "GET", path)
+            if (
+                current["status"] != "in_review"
+                or not current["can_approve"]
+                or current["approvals_received"] != index
+                or (expected_version is not None and current["version"] != expected_version)
+            ):
+                raise SystemExit("The demo template changed before legal review")
+            vote = self.call(
+                who,
+                "POST",
+                f"{path}/approve",
+                headers={"If-Match": f'"{current["version"]}"'},
+                json={"notes": note},
+            )
+            if vote["status"] == "approved":
+                return
+            expected_version = vote["version"]
+        raise SystemExit("The demo template did not reach approval")
+
     def revise(self, version: dict[str, Any], clauses: list[dict[str, Any]]) -> None:
         """HR edits a draft template version and sends it for legal review."""
         self.call(
@@ -699,7 +730,7 @@ class Story:
         #    the portal, HR approves their contracts and sends them in one bulk send later
         self.line_staff(hires)
 
-        # 7. the organisation's own fixed-term template: version 1 approved by the lawyer,
+        # 7. the organisation's own fixed-term template: version 1 approved by legal reviewers,
         #    version 2 (new working days) waiting for review
         self.own_template()
         return hires
@@ -749,12 +780,7 @@ class Story:
             if clause["id"] == "hours":
                 clauses.append(REMOTE_WORK)
         self.revise(first, clauses)
-        self.call(
-            "lawyer",
-            "POST",
-            f"/v1/template-versions/{first['id']}/approve",
-            json={"notes": "بند دورکاری و مدت محرمانگی بررسی شد."},
-        )
+        self.approve_seed_template(first["id"])
         second = self.call("sara", "POST", f"/v1/contract-templates/{own['id']}/versions", 201)
         changes = {
             "remote_work": ("یک روز", "دو روز"),

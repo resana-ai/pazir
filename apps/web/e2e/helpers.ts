@@ -2,7 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { type APIRequestContext, type Cookie, expect, type Page, type TestInfo } from "@playwright/test";
 
 /** The demo staff `make seed-demo` signs up in Resana Core (scripts/seed_demo.py). */
-export type Person = "owner" | "sara" | "karimi" | "hamed" | "javad" | "lawyer" | "ceo";
+export type Person = "owner" | "sara" | "karimi" | "hamed" | "javad" | "lawyer" | "counsel" | "ceo";
 const DOMAIN = process.env.SEED_DOMAIN ?? "pazira.localhost";
 const PASSWORD = process.env.SEED_PASSWORD ?? "Pazira-Demo-Pass-2026";
 const CORE = process.env.CORE_URL ?? "http://localhost:8080";
