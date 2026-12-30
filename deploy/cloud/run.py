@@ -228,7 +228,7 @@ def flux(args: argparse.Namespace) -> None:
                 "remediation": {"retries": 1, "strategy": "rollback"},
             },
             "valuesFrom": [
-                {"kind": "Secret", "name": args.values_secret, "valuesKey": "values.yaml"}
+                {"kind": "Secret", "name": args.values_ref, "valuesKey": "values.yaml"}
             ],
         },
     }
@@ -281,7 +281,9 @@ def main() -> None:
     release.add_argument("--state-namespace", required=True, type=label)
     gitops.add_argument("--source", type=label, required=True)
     gitops.add_argument(
+        "--values-ref",
         "--values-secret",
+        dest="values_ref",
         type=label,
         required=True,
         metavar="SECRET_NAME",
