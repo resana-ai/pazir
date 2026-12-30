@@ -21,7 +21,7 @@ test("a new hire's file has a tab for each part of the journey", async ({ page }
   await expect(page.getByRole("heading", { level: 1, name: "نیلوفر رضایی" })).toBeVisible();
   await expectAccessible(page);
   const tabs = page.getByRole("navigation", { name: "بخش‌های پرونده" });
-  for (const tab of ["قرارداد", "مدارک", "تسک‌ها", "تجهیزات"]) {
+  for (const tab of ["قرارداد", "مدارک", "کارها", "تجهیزات"]) {
     await tabs.getByRole("link", { name: tab, exact: true }).click();
     await expect(tabs.getByRole("link", { name: tab, exact: true })).toHaveAttribute("aria-current", "page");
     await expectAccessible(page);

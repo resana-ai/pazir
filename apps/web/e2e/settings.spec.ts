@@ -6,12 +6,12 @@ const T = {
   fa: {
     title: "تنظیمات",
     sections: "بخش‌های تنظیمات",
-    tabs: ["کارفرما", "امضاکننده‌ها", "مدارک و خوانندگان", "پرتال", "وب‌هوک‌ها"],
+    tabs: ["کارفرما", "امضاکننده‌ها", "مدارک و دسترسی", "پرتال", "وب‌هوک‌ها"],
   },
   en: {
     title: "Settings",
     sections: "Settings sections",
-    tabs: ["Employer", "Signatories", "Documents and readers", "Portal", "Webhooks"],
+    tabs: ["Employer", "Signatories", "Documents and access", "Portal", "Webhooks"],
   },
 };
 

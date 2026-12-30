@@ -65,6 +65,21 @@ export async function texted(request: APIRequestContext, mobile: string, since: 
 export async function expectAccessible(page: Page) {
   // the title is streamed with the page's metadata and can land after the content
   await expect(page).toHaveTitle(/\S/);
+  // During a tab change each new block fades in separately. Measure its final contrast.
+  await page.evaluate(async () => {
+    await document.fonts.ready;
+  });
+  await page.waitForFunction(
+    () =>
+      !document
+        .getAnimations()
+        .some(
+          (animation) =>
+            animation instanceof CSSAnimation &&
+            animation.animationName === "rise-in" &&
+            (animation.pending || animation.playState === "running"),
+        ),
+  );
   const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag22aa"]).analyze();
   expect(results.violations).toEqual([]);
 }

@@ -8,15 +8,15 @@ import { at, expectAccessible, langOf, onceOnly, signIn } from "./helpers";
  */
 const T = {
   fa: {
-    open: "ورود از CSV",
-    title: "ورود نیروها از فایل CSV",
+    open: "وارد کردن از فایل",
+    title: "وارد کردن نیروها از فایل CSV",
     file: "فایل CSV",
     check: "بررسی فایل",
     problems: /۱ ردیف مشکل دارد/,
-    invalidMobile: "شماره‌ی موبایل نامعتبر است",
+    invalidMobile: "شماره‌ی موبایل درست نیست",
     errorFile: "دریافت فایل خطاها",
     importRows: /ثبت ۱ ردیف به‌صورت پیش‌نویس/,
-    result: "نتیجه‌ی ورود CSV",
+    result: "نتیجه‌ی وارد کردن فایل",
     created: "۱ نیرو به‌صورت پیش‌نویس ثبت شد",
     inviteAll: "دعوت همه به پرتال",
     confirm: "تأیید",

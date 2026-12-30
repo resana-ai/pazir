@@ -11,7 +11,7 @@ const T = {
     thisMonth: "این ماه",
     filter: "چه چیزهایی نمایش داده شود",
     all: "همه",
-    tasks: /^کارهای سررسید/,
+    tasks: /^مهلت کارها/,
     download: "افزودن به تقویم من",
     week: "هفته‌ی پیش رو",
     open: "تقویم کامل",
@@ -57,7 +57,10 @@ test("the dashboard shows the week ahead and leads to the calendar", async ({ pa
   const lang = langOf(info);
   const t = T[lang];
   await signIn(page, "sara", at(lang, "/dashboard"));
-  await expect(page.getByText(t.week, { exact: true })).toBeVisible();
+  const week = page.getByRole("navigation", { name: t.week, exact: true });
+  await expect(week).toBeVisible();
+  await expect(week.getByRole("link")).toHaveCount(3);
+  await expect(week.locator('a[aria-current="true"]')).toHaveCount(1);
   await expect(page.locator('li[data-day][aria-current="date"]')).toHaveCount(1);
   await expect(page.locator("li[data-day]")).toHaveCount(7);
   await page.getByRole("link", { name: t.open, exact: true }).click();

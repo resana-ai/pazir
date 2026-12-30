@@ -17,7 +17,7 @@ const T = {
     checkList: "فهرست را بررسی و یک بار تأیید کنید",
     send: "ارسال ۱ قرارداد",
     confirm: "تأیید",
-    queued: "تأیید شد؛ ارسال در پس‌زمینه انجام می‌شود",
+    queued: "تأیید شد؛ قراردادها در حال ارسال‌اند",
     sent: "فرستاده شد",
   },
   en: {
@@ -29,7 +29,7 @@ const T = {
     checkList: "Check the list, then confirm it once",
     send: "Send 1 contract",
     confirm: "Confirm",
-    queued: "Confirmed; sending in the background",
+    queued: "Confirmed; the contracts are being sent",
     sent: "Sent",
   },
 };
