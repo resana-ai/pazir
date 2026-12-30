@@ -81,9 +81,9 @@ async function MyTasks() {
         }}
       />
       <Card>
-        <CardContent className="pt-2">
-          <Table>
-            <THead>
+        <CardContent className="pt-2 max-sm:px-2">
+          <Table aria-label={t("title")} className="max-sm:block">
+            <THead className="max-sm:sr-only">
               <TR>
                 <TH>{t("title")}</TH>
                 <TH>{hire("owner")}</TH>
@@ -93,10 +93,13 @@ async function MyTasks() {
                 </TH>
               </TR>
             </THead>
-            <TBody>
+            <TBody className="max-sm:block">
               {tasks.map((task) => (
-                <TR key={task.id}>
-                  <TD>
+                <TR
+                  key={task.id}
+                  className="max-sm:grid max-sm:grid-cols-[minmax(0,1fr)_auto] max-sm:items-center max-sm:gap-x-2 max-sm:gap-y-1 max-sm:p-3"
+                >
+                  <TD className="max-sm:col-span-2 max-sm:p-0 max-sm:pb-1 max-sm:wrap-anywhere">
                     <Link href={`/tasks/${task.id}`} className="block font-medium hover:underline">
                       {locale === "en" ? task.title_en : task.title_fa}
                     </Link>
@@ -106,11 +109,15 @@ async function MyTasks() {
                       </Link>
                     ) : null}
                   </TD>
-                  <TD>{roles.has(task.owner_role) ? roles(task.owner_role) : task.owner_role}</TD>
-                  <TD>
+                  <TD className="max-sm:p-0 max-sm:text-xs">
+                    <span className="text-muted sm:hidden">{hire("owner")} </span>
+                    {roles.has(task.owner_role) ? roles(task.owner_role) : task.owner_role}
+                  </TD>
+                  <TD className="max-sm:col-start-1 max-sm:p-0 max-sm:text-xs">
+                    <span className="text-muted sm:hidden">{hire("due")} </span>
                     <Day value={task.due_date} />
                   </TD>
-                  <TD className="text-end">
+                  <TD className="text-end max-sm:col-start-2 max-sm:row-span-2 max-sm:row-start-2 max-sm:p-0 max-sm:[&_button]:min-h-11">
                     {task.active ? (
                       <ActionButton
                         action={completeTask.bind(null, task.id, task.version)}
