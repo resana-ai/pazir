@@ -47,7 +47,7 @@ PortalRead = Annotated[PortalCtx, Depends(portal_ctx("pazira.portal:read"))]
 PortalWrite = Annotated[PortalCtx, Depends(portal_ctx("pazira.portal:write"))]
 PortalNoConsentRead = Annotated[PortalCtx, Depends(portal_ctx("pazira.portal:read", consent=False))]
 PortalNoConsentWrite = Annotated[
-    PortalCtx, Depends(portal_ctx("pazira.portal:write", consent=False))
+    PortalCtx, Depends(portal_ctx("pazira.portal:write", consent=False), scope="function")
 ]
 PortalUnclaimed = Annotated[
     PortalCtx, Depends(portal_ctx("pazira.portal:write", consent=False, claimed=False))
