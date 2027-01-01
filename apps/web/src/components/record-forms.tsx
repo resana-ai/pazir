@@ -5,9 +5,11 @@ import { Field } from "@resana/ui/field";
 import { Input, Textarea } from "@resana/ui/input";
 import { NativeSelect } from "@resana/ui/select";
 import { useTranslations } from "next-intl";
-import type { ReactNode } from "react";
+import { type ReactNode, useRef, useState } from "react";
 import { Refine } from "@/components/refine";
+import { insuranceDay } from "@/lib/form";
 import type { MemberOption } from "@/lib/members";
+import { wageRials } from "@/lib/toman";
 import { type FormAction, FormError, useActionForm } from "./form-kit";
 import type { Option } from "./hire-form";
 import { WageNote } from "./wage-note";
@@ -16,8 +18,22 @@ import { WageNote } from "./wage-note";
 export function ContractForm({ action, versions }: { action: FormAction; versions: Option[] }) {
   const t = useTranslations("hire.contract");
   const { state, submit, pending, error } = useActionForm(action, t("create"));
+  const input = useRef<HTMLInputElement>(null);
+  const [wage, setWage] = useState("");
+  const [invalid, setInvalid] = useState(false);
+  const amount = wageRials(wage);
   return (
-    <form action={submit} className="grid gap-4 sm:grid-cols-[2fr_1fr_auto] sm:items-end">
+    <form
+      action={submit}
+      className="grid gap-4 sm:grid-cols-[2fr_1fr_auto] sm:items-end"
+      onReset={(event) => event.preventDefault()}
+      onSubmit={(event) => {
+        if (amount !== null) return;
+        event.preventDefault();
+        setInvalid(true);
+        input.current?.focus();
+      }}
+    >
       <div className="sm:col-span-3">
         <FormError state={state} />
       </div>
@@ -30,13 +46,25 @@ export function ContractForm({ action, versions }: { action: FormAction; version
           ))}
         </NativeSelect>
       </Field>
-      <Field label={t("wage")} error={error("monthly_wage")} required>
-        <Input name="monthly_wage" inputMode="numeric" placeholder="18,000,000" required ltr />
+      <Field label={t("wage")} error={invalid ? t("invalidWage") : error("monthly_wage")} required>
+        <Input
+          ref={input}
+          name="monthly_wage"
+          inputMode="decimal"
+          placeholder="18,000,000"
+          value={wage}
+          onChange={(event) => {
+            setWage(event.target.value);
+            setInvalid(false);
+          }}
+          required
+          ltr
+        />
       </Field>
       <Button type="submit" variant="product" loading={pending}>
         {t("create")}
       </Button>
-      <WageNote name="monthly_wage" />
+      <WageNote amount={amount} />
     </form>
   );
 }
@@ -141,8 +169,20 @@ export function EmployerForm({
   const t = useTranslations("settings");
   const common = useTranslations("common");
   const { state, submit, pending, error } = useActionForm(action, t("saved"));
+  const day = useRef<HTMLInputElement>(null);
+  const [invalid, setInvalid] = useState(false);
   return (
-    <form action={submit} className="grid gap-4 sm:grid-cols-2">
+    <form
+      action={submit}
+      className="grid gap-4 sm:grid-cols-2"
+      onReset={(event) => event.preventDefault()}
+      onSubmit={(event) => {
+        if (insuranceDay(new FormData(event.currentTarget)) !== undefined) return;
+        event.preventDefault();
+        setInvalid(true);
+        day.current?.focus();
+      }}
+    >
       <div className="sm:col-span-2">
         <FormError state={state} />
       </div>
@@ -174,13 +214,18 @@ export function EmployerForm({
       <Field label={t("address")} className="sm:col-span-2">
         <Textarea name="address" rows={2} defaultValue={values.address ?? ""} />
       </Field>
-      <Field label={t("insuranceDay")} optional>
+      <Field
+        label={t("insuranceDay")}
+        error={invalid ? t("invalidInsuranceDay") : error("insurance_task_due_day")}
+        optional
+      >
         <Input
+          ref={day}
           name="insurance_task_due_day"
-          type="number"
-          min={1}
-          max={28}
+          inputMode="numeric"
           defaultValue={values.insurance_task_due_day ?? ""}
+          onChange={() => setInvalid(false)}
+          ltr
         />
       </Field>
       <div className="flex items-end justify-end">

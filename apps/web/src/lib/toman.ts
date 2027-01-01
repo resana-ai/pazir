@@ -1,3 +1,5 @@
+import { toLatinDigits } from "@resana/ui/format";
+
 export type PayPeriod = "month" | "hour" | "day" | "project" | "none";
 type Locale = "fa" | "en";
 
@@ -22,12 +24,15 @@ const SCALES = [
   { size: 1_000, step: 1_000, fa: "هزار", en: "thousand" },
 ];
 
-export function readToman(text: string): number {
-  const digits = text
-    .replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x06f0))
-    .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660))
-    .replace(/[^0-9]/g, "");
-  return digits ? Number(digits) : 0;
+export function wageRials(text: string): number | null {
+  const value = toLatinDigits(text.trim())
+    .replaceAll("٬", ",")
+    .replaceAll("٫", ".")
+    .replace(/[\u00a0\u202f]/g, " ");
+  if (!/^(?:\d+|\d{1,3}(?:,\d{3})+|\d{1,3}(?: \d{3})+)(?:\.\d)?$/.test(value)) return null;
+  const [whole, tenth = "0"] = value.replace(/[, ]/g, "").split(".");
+  const amount = Number(whole) * 10 + Number(tenth);
+  return Number.isSafeInteger(amount) ? amount : null;
 }
 
 function parts(amount: number, locale: Locale) {

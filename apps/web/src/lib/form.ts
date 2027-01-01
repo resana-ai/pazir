@@ -1,5 +1,6 @@
 import { toLatinDigits } from "@resana/ui/format";
 import type { Problem } from "./api/problem";
+import { wageRials } from "./toman";
 
 /**
  * Reading the panel's forms the way people type them in Iran (Persian digits, separators, spaces)
@@ -37,16 +38,25 @@ export function idempotencyKey(form?: FormData): { "Idempotency-Key": string } {
   return { "Idempotency-Key": typeof sent === "string" && sent ? sent : crypto.randomUUID() };
 }
 
-/** Tomans as typed (Persian or Latin digits, any separators) → whole Rials for the API. */
-export function rials(form: FormData, name: string): number {
-  const digits = toLatinDigits(text(form, name)).replace(/\D/g, "");
-  return Number(digits || "0") * 10;
+/** Missing amounts default to zero. A malformed amount must never become a different wage. */
+export function rials(form: FormData, name: string): number | null {
+  const value = text(form, name);
+  return value ? wageRials(value) : 0;
 }
 
 /** A positive whole number, or null (Persian digits accepted). */
 export function positive(form: FormData, name: string): number | null {
-  const value = Number(toLatinDigits(text(form, name)));
-  return Number.isInteger(value) && value > 0 ? value : null;
+  const digits = toLatinDigits(text(form, name));
+  const value = Number(digits);
+  return /^\d+$/.test(digits) && Number.isSafeInteger(value) && value > 0 ? value : null;
+}
+
+export function insuranceDay(form: FormData): number | null | undefined {
+  const field = "insurance_task_due_day";
+  if (!form.has(field)) return undefined;
+  if (!text(form, field)) return null;
+  const day = positive(form, field);
+  return day !== null && day <= 31 ? day : undefined;
 }
 
 /** The bulk send's channels: SMS and e-mail unless the form narrowed them. */

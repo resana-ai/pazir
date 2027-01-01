@@ -7,10 +7,10 @@ import {
   articleSlug,
   channels,
   idempotencyKey as key,
+  insuranceDay,
   list,
   oneOf,
   optional,
-  positive,
   rials,
   text,
   workplaces,
@@ -267,13 +267,15 @@ export async function issueProbationLetter(reviewId: string): Promise<ActionResu
 // --- contracts and signatures ----------------------------------------------------------------------
 
 export async function createContract(hireId: string, _: ActionResult, form: FormData): Promise<ActionResult> {
+  const wage = rials(form, "monthly_wage");
+  if (wage === null || !text(form, "monthly_wage")) return { ok: false, code: "invalid-wage" };
   return settle(
     (await api()).POST("/v1/new-hires/{new_hire_id}/contracts", {
       params: { path: { new_hire_id: hireId } },
       headers: key(form),
       body: {
         template_version_id: text(form, "template_version_id"),
-        variables: { monthly_wage: rials(form, "monthly_wage") }, // the form takes Toman, the API IRR
+        variables: { monthly_wage: wage },
         signature_method: "otp",
         paper_copy: false,
       },
@@ -557,6 +559,8 @@ export async function decideProbation(
 // --- settings --------------------------------------------------------------------------------------
 
 export async function saveEmployer(_: ActionResult, form: FormData): Promise<ActionResult> {
+  const day = insuranceDay(form);
+  if (day === undefined) return { ok: false, code: "invalid-insurance-day" };
   return settle(
     (await api()).PUT("/v1/settings/employer", {
       body: {
@@ -566,7 +570,7 @@ export async function saveEmployer(_: ActionResult, form: FormData): Promise<Act
         address: text(form, "address"),
         workplaces: workplaces(form),
         it_user_id: optional(form, "it_user_id"),
-        insurance_task_due_day: positive(form, "insurance_task_due_day"),
+        insurance_task_due_day: day,
       },
     }),
   );
