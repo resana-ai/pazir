@@ -1,12 +1,10 @@
 import { Alert } from "@resana/ui/alert";
-import { PublicShell } from "@resana/ui/app-shell";
 import { Button } from "@resana/ui/button";
 import { Card, CardContent } from "@resana/ui/card";
-import { ProductIcon } from "@resana/ui/product-icon";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Suspense } from "react";
-import { WelcomeLanguage } from "@/components/welcome-language";
-import { BASE_PATH, BRAND_ID } from "@/lib/constants";
+import { WelcomeShell } from "@/components/welcome-shell";
+import { BASE_PATH } from "@/lib/constants";
 
 interface Texts {
   title: string;
@@ -46,17 +44,7 @@ export default async function SignedOut({
   const t = await getTranslations("signedOut");
   const texts = { title: t("title"), body: t("body"), failedTitle: t("failedTitle"), failedBody: t("failedBody") };
   return (
-    <PublicShell
-      header={
-        <>
-          <ProductIcon product={BRAND_ID} size={48} />
-          <Suspense fallback={null}>
-            <WelcomeLanguage />
-          </Suspense>
-        </>
-      }
-      width="sm"
-    >
+    <WelcomeShell>
       <Card>
         <CardContent className="grid gap-3 pt-6">
           <Suspense fallback={<Outcome failed={false} texts={texts} />}>
@@ -68,6 +56,6 @@ export default async function SignedOut({
           </Button>
         </CardContent>
       </Card>
-    </PublicShell>
+    </WelcomeShell>
   );
 }

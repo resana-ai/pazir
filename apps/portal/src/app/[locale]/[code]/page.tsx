@@ -1,15 +1,14 @@
 import { Alert } from "@resana/ui/alert";
-import { PublicShell } from "@resana/ui/app-shell";
 import { Button } from "@resana/ui/button";
 import { Card, CardContent } from "@resana/ui/card";
-import { ProductIcon } from "@resana/ui/product-icon";
 import { ArrowRight } from "lucide-react";
 import { redirect } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Suspense } from "react";
-import { WelcomeLanguage } from "@/components/welcome-language";
+import { InvitationIntro } from "@/components/invitation-intro";
+import { WelcomeShell } from "@/components/welcome-shell";
 import { claimInvitation } from "@/lib/actions";
-import { BASE_PATH, BRAND_ID } from "@/lib/constants";
+import { BASE_PATH } from "@/lib/constants";
 import { portalState } from "@/lib/session";
 
 type Props = { params: Promise<{ locale: string; code: string }>; searchParams: Promise<{ failed?: string }> };
@@ -34,46 +33,38 @@ async function Invitation({ params, searchParams }: Props) {
   }
 
   return (
-    <Card>
-      <CardContent className="grid gap-4 pt-6">
-        <h1 className="text-xl font-bold">{t("title")}</h1>
-        <p className="text-sm leading-7 text-muted">{t("body")}</p>
-        {failed || !safe ? <Alert tone="danger">{t("failed")}</Alert> : null}
-        {safe && signedIn ? (
-          <form action={claim}>
-            <Button type="submit" block size="lg">
-              <ArrowRight aria-hidden className="rtl:rotate-180" />
-              {t("continue")}
-            </Button>
-          </form>
-        ) : null}
-        {safe && !signedIn ? (
-          <Button asChild block size="lg">
-            {/* a full page load: the route handler redirects to "Sign in with Resana" */}
-            <a href={`${BASE_PATH}/api/auth/login?returnTo=${encodeURIComponent(invitationPath)}`}>{t("continue")}</a>
+    <>
+      {failed || !safe ? <Alert tone="danger">{t("failed")}</Alert> : null}
+      {safe && signedIn ? (
+        <form action={claim}>
+          <Button type="submit" block size="lg">
+            <ArrowRight aria-hidden className="rtl:rotate-180" />
+            {t("continue")}
           </Button>
-        ) : null}
-      </CardContent>
-    </Card>
+        </form>
+      ) : null}
+      {safe && !signedIn ? (
+        <Button asChild block size="lg">
+          {/* a full page load: the route handler redirects to "Sign in with Resana" */}
+          <a href={`${BASE_PATH}/api/auth/login?returnTo=${encodeURIComponent(invitationPath)}`}>{t("continue")}</a>
+        </Button>
+      ) : null}
+    </>
   );
 }
 
+// Keep the explanation in the initial response. Only the action depends on the session.
 export default function InvitationPage(props: Props) {
   return (
-    <PublicShell
-      header={
-        <>
-          <ProductIcon product={BRAND_ID} size={48} />
-          <Suspense fallback={null}>
-            <WelcomeLanguage />
+    <WelcomeShell>
+      <Card>
+        <CardContent className="grid gap-4 pt-6">
+          <InvitationIntro />
+          <Suspense fallback={<div aria-busy="true" className="h-12" />}>
+            <Invitation {...props} />
           </Suspense>
-        </>
-      }
-      width="sm"
-    >
-      <Suspense>
-        <Invitation {...props} />
-      </Suspense>
-    </PublicShell>
+        </CardContent>
+      </Card>
+    </WelcomeShell>
   );
 }

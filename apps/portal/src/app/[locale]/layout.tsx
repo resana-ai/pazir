@@ -58,6 +58,15 @@ export default async function LocaleLayout({
       suppressHydrationWarning
     >
       <head>
+        {locale === "fa" && (
+          <link
+            rel="preload"
+            as="font"
+            type="font/woff2"
+            href={BASE_PATH + "/fonts/Estedad.woff2"}
+            crossOrigin="anonymous"
+          />
+        )}
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
       <body className="min-h-dvh bg-bg font-sans text-fg antialiased">
