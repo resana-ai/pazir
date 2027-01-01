@@ -5,13 +5,13 @@ import { SkeletonCards } from "@resana/ui/skeleton";
 import { CircleHelp, FileText, Gavel } from "lucide-react";
 import { getLocale, getTranslations, setRequestLocale } from "next-intl/server";
 import { Suspense } from "react";
-import { ReasonButton } from "@/components/action-button";
 import { crumbLink } from "@/components/crumbs";
 import { Day } from "@/components/day";
 import { LetterPanel } from "@/components/letter-forms";
+import { ProbationDecision } from "@/components/probation-decision";
 import { ProbationFormCard } from "@/components/record-forms";
 import { StatusBadge } from "@/components/status";
-import { decideProbation, issueProbationLetter, saveProbationForm } from "@/lib/actions";
+import { issueProbationLetter, saveProbationForm } from "@/lib/actions";
 import { api } from "@/lib/api/client";
 import { load } from "@/lib/data";
 import { getMe, roles as rolesOf } from "@/lib/session";
@@ -36,10 +36,7 @@ async function Review({ id }: { id: string }) {
   const form = review.form as Record<string, unknown>;
   const guidance = review.guidance as Record<string, { fa?: string; en?: string }>;
   const open = review.status === "open" || review.status === "awaiting_decision";
-  const choices = (["confirm", "not_confirm", ...(review.allow_extension ? ["extend"] : [])] as const).map((d) => ({
-    value: d,
-    label: decisions(d),
-  }));
+  const proposed = review.votes.find((vote) => vote.decision === "extend")?.extend_until;
   return (
     <div className="grid gap-6 lg:grid-cols-[3fr_2fr]">
       <Card>
@@ -84,37 +81,42 @@ async function Review({ id }: { id: string }) {
                 <p className="text-muted">{t("votes")}</p>
                 <ul className="grid gap-1">
                   {review.votes.map((vote, index) => (
-                    <li key={index} className="flex items-center gap-2">
+                    <li key={index} className="flex flex-wrap items-center gap-2">
                       <Badge tone="product">
                         {roles.has(String(vote.role)) ? roles(String(vote.role)) : String(vote.role)}
                       </Badge>
                       {decisions.has(String(vote.decision)) ? decisions(String(vote.decision)) : String(vote.decision)}
+                      {typeof vote.extend_until === "string" ? <Day value={vote.extend_until} /> : null}
                     </li>
                   ))}
                 </ul>
               </div>
             ) : null}
             {review.decision ? <Badge tone="success">{decisions(review.decision)}</Badge> : null}
+            {!review.decision && review.extension_until ? (
+              <p>
+                {t("extendedUntil")} <Day value={review.extension_until} />
+              </p>
+            ) : null}
             {open ? (
-              <ReasonButton
-                action={decideProbation.bind(null, review.id)}
-                label={t("decide")}
-                title={t("decide")}
-                success={t("decided")}
-                choices={[...choices]}
-                reasonLabel={t("decision")}
-                variant="product"
+              <ProbationDecision
+                key={review.version}
+                reviewId={review.id}
+                due={review.due_date}
+                maxDays={review.allow_extension ? review.max_extension_days : 0}
+                proposed={typeof proposed === "string" ? proposed : null}
               />
             ) : null}
           </CardContent>
         </Card>
-        {review.decision ? (
+        {review.decision || review.extension_until ? (
           <Card>
             <CardHeader>
               <CardTitle icon={<FileText aria-hidden />}>{letters("letter")}</CardTitle>
             </CardHeader>
             <CardContent>
               <LetterPanel
+                key={review.decision ?? review.extension_until}
                 issueLetter={issueProbationLetter.bind(null, review.id)}
                 hireId={review.new_hire_id}
                 issued={Boolean(review.letter_id)}

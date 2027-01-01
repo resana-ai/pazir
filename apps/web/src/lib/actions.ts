@@ -537,12 +537,19 @@ export async function saveProbationForm(
   );
 }
 
-export async function decideProbation(id: string, decision: string, note = ""): Promise<ActionResult> {
+export async function decideProbation(
+  id: string,
+  decision: string,
+  note = "",
+  extendUntil: string | null = null,
+): Promise<ActionResult> {
+  const selected = DECISIONS.find((choice) => choice === decision);
+  if (!selected || (selected === "extend" && !extendUntil)) return { ok: false, code: "validation-error" };
   return settle(
     (await api()).POST("/v1/probation-reviews/{review_id}/decision", {
       params: { path: { review_id: id } },
       headers: key(),
-      body: { decision: oneOf(decision, DECISIONS, "confirm"), note: note || null },
+      body: { decision: selected, note: note || null, extend_until: selected === "extend" ? extendUntil : null },
     }),
   );
 }
