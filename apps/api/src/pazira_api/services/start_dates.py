@@ -105,18 +105,14 @@ async def review(ctx: Ctx, hire: NewHire, body: StartRequest) -> StartReview:
     moving: list[DueChange] = []
     fixed: list[DueChange] = []
     dates: dict[str, date] = {}
+    preserve: set[str] = set()
     for task in tasks:
         if task.status != "pending":
             continue
         key = task.template_task_id or ""
-        revised = task.due_date
-        if (
-            task.source == "template"
-            and key in before
-            and key in after
-            and task.due_date == before[key].due_date
-        ):
-            revised = after[key].due_date
+        revised, pin = new_hires.deadline_after_move(task, before.get(key), after.get(key))
+        if pin:
+            preserve.add(task.id)
         if revised and revised != task.due_date:
             dates[task.id] = revised
         (moving if task.id in dates else fixed).append(
@@ -136,13 +132,19 @@ async def review(ctx: Ctx, hire: NewHire, body: StartRequest) -> StartReview:
     )
     calendar = await org.work_calendar(ctx.session, ctx.tenant_id)
     desired = {t.key: t.due_at for t in plan(future, calendar)}
+    moved_checkins = frozenset(
+        timer.key
+        for timer in plan(snapshot, calendar)
+        if timer.kind in {"checkin_open", "checkin_reminder", "checkin_close"}
+        and desired.get(timer.key) != timer.due_at
+    )
     result = StartReview(
         current_start_date=old,
         start_date=new,
         version=hire.version,
         moving=moving,
         fixed_tasks=fixed,
-        completed_count=sum(t.status == "completed" for t in tasks),
+        completed_count=sum(t.status in {"done", "completed"} for t in tasks),
         appointments=[
             FixedBooking(
                 id=b.id,
@@ -157,6 +159,7 @@ async def review(ctx: Ctx, hire: NewHire, body: StartRequest) -> StartReview:
             desired.get(t.key) != t.due_at
             for t in timers
             if t.payload.get("task_id") in dates
+            or t.key in moved_checkins
             or t.kind in {"readiness_digest", "welcome_message", "first_day"}
         ),
     )
@@ -181,11 +184,14 @@ async def review(ctx: Ctx, hire: NewHire, body: StartRequest) -> StartReview:
         if task.id in dates:
             task.due_date = dates[task.id]
             task.version += 1
+        elif task.id in preserve:
+            task.due_date_fixed = True
+            task.version += 1
     hire.start_date = new
     hire.version += 1
     await ctx.session.flush()
     await lifecycle.refresh_readiness(ctx, hire)
-    await lifecycle.replan(ctx, hire, moved_tasks=frozenset(dates))
+    await lifecycle.replan(ctx, hire, moved_tasks=frozenset(dates), moved_checkins=moved_checkins)
     ctx.audit(
         "new_hire.rescheduled",
         hire.id,

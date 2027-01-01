@@ -544,10 +544,16 @@ async def update_task(ctx: Ctx, task: Task, hire: NewHire, patch: dict[str, Any]
         if task.active:
             lifecycle.task_assigned_event(ctx, task)
             await notify_assignee(ctx, task, hire)
+    moved = False
     if "due_date" in patch:
         value = patch["due_date"]  # null clears it, like the notes
-        task.due_date = date.fromisoformat(value) if isinstance(value, str) else value
-        task.escalation_level = 0
+        revised = date.fromisoformat(value) if isinstance(value, str) else value
+        if revised != task.due_date:
+            task.due_date = revised
+            if task.source == "template":
+                task.due_date_fixed = True
+            task.escalation_level = 0
+            moved = True
     if "notes" in patch:
         task.notes = str(patch["notes"] or "")[:2000] or None
     if patch.get("access_items") is not None:
@@ -562,7 +568,7 @@ async def update_task(ctx: Ctx, task: Task, hire: NewHire, patch: dict[str, Any]
     task.version += 1
     await ctx.session.flush()
     await lifecycle.refresh_readiness(ctx, hire)
-    await lifecycle.replan(ctx, hire)
+    await lifecycle.replan(ctx, hire, moved_tasks=frozenset({task.id}) if moved else frozenset())
     ctx.audit("task.update", task.id, fields=sorted(patch), new_hire_id=hire.id)
     return task
 

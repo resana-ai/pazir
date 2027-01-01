@@ -38,6 +38,9 @@ class Task(TenantMixin, TimestampMixin, VersionMixin, Base):
     gate: Mapped[str] = mapped_column(String(20), default="contract_signed")
     active: Mapped[bool] = mapped_column(Boolean, default=False)
     due_date: Mapped[date | None] = mapped_column(Date, default=None)
+    due_date_fixed: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default=text("false")
+    )
     required: Mapped[bool] = mapped_column(Boolean, default=True)
     depends_on: Mapped[list[str]] = mapped_column(JSONB, default=list)
     access_items: Mapped[list[dict[str, Any]]] = mapped_column(JSONB, default=list)

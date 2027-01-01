@@ -348,6 +348,18 @@ async def task_drafts(ctx: Ctx, hire: NewHire, start: date) -> dict[str, TaskDra
     }
 
 
+def deadline_after_move(
+    task: Task, old: TaskDraft | None, new: TaskDraft | None
+) -> tuple[date | None, bool]:
+    """Return the deadline and whether it needs a durable override on this move."""
+    if task.source != "template" or task.due_date_fixed or not old or not new:
+        return task.due_date, False
+    if task.due_date == old.due_date:
+        return new.due_date, False
+    # Preserve a pre-migration exception when its date coincides with the next default.
+    return task.due_date, task.due_date == new.due_date
+
+
 async def recompute_tasks(
     ctx: Ctx, hire: NewHire, *, previous_start: date | None = None
 ) -> set[str]:
@@ -369,8 +381,11 @@ async def recompute_tasks(
         if draft is None:
             continue
         original = before.get(task.template_task_id or "")
-        if original and task.due_date == original.due_date and task.source == "template":
-            task.due_date = draft.due_date
+        revised, pin = deadline_after_move(task, original, draft)
+        if pin:
+            task.due_date_fixed = True
+        if revised != task.due_date:
+            task.due_date = revised
             moved.add(task.id)
         if (
             task.owner_role in {"manager", "buddy"}

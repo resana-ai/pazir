@@ -404,7 +404,13 @@ async def journey_snapshot(ctx: Ctx, hire: NewHire) -> JourneySnapshot:
     )
 
 
-async def replan(ctx: Ctx, hire: NewHire, *, moved_tasks: frozenset[str] = frozenset()) -> int:
+async def replan(
+    ctx: Ctx,
+    hire: NewHire,
+    *,
+    moved_tasks: frozenset[str] = frozenset(),
+    moved_checkins: frozenset[str] = frozenset(),
+) -> int:
     """Bring the durable timers in line with the new hire's current state (idempotent)."""
     if hire.status == "draft" and hire.needs_review:
         return 0
@@ -451,8 +457,13 @@ async def replan(ctx: Ctx, hire: NewHire, *, moved_tasks: frozenset[str] = froze
                     | (
                         (JourneyTimer.status == "scheduled")
                         # Other timers can be waiting on a delivery retry. Preserve that backoff.
-                        & (JourneyTimer.payload["task_id"].astext.in_(moved_tasks))
-                        & (JourneyTimer.due_at != stmt.excluded.due_at)
+                        & (
+                            JourneyTimer.key.in_(moved_checkins)
+                            | (
+                                JourneyTimer.payload["task_id"].astext.in_(moved_tasks)
+                                & (JourneyTimer.due_at != stmt.excluded.due_at)
+                            )
+                        )
                     ),
                 ),
             )
