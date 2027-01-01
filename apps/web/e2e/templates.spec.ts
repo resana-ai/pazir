@@ -61,7 +61,9 @@ test("two independent legal reviewers approve the submitted version", async ({ p
   await expect(approve).toBeHidden();
   await expectAccessible(page);
   await record.click();
-  await expect(page.getByText("تأیید اول ثبت شد. تأیید بازبین دوم لازم است.")).toBeVisible();
+  // The separate live announcement prefixes the same title with the notification label.
+  await expect(page.getByText("تأیید اول ثبت شد. تأیید بازبین دوم لازم است.", { exact: true })).toBeVisible();
+  await expect(page.getByText("۱ از ۲ تأیید حقوقی", { exact: true })).toBeVisible();
   await expect(page.getByText(/شما این نسخه را تأیید کرده‌اید/)).toBeVisible();
   await expect(record).toBeHidden();
   await expect(approve).toBeHidden();
@@ -72,6 +74,9 @@ test("two independent legal reviewers approve the submitted version", async ({ p
   await expect(approve).toBeVisible();
   await expectAccessible(page);
   await approve.click();
-  await expect(page.getByText(t.approved).first()).toBeVisible();
+  await expect(page.getByText(t.approved, { exact: true })).toBeVisible();
+  await expect(page.getByText("۲ از ۲ تأیید حقوقی", { exact: true })).toBeVisible();
+  await page.reload();
+  await expect(page.getByText("۲ از ۲ تأیید حقوقی", { exact: true })).toBeVisible();
   await expect(approve).toBeHidden();
 });

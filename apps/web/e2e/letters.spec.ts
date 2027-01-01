@@ -69,7 +69,10 @@ test("HR writes their own welcome letter and the legal reviewer approves it", as
     .filter({ hasText: own })
     .getByRole("button", { name: "تأیید" })
     .click();
-  await expect(page.getByText("نامه تأیید شد").first()).toBeVisible();
+  await expect(page.getByText(fa.letters.approved, { exact: true })).toBeVisible();
+  // Verify the saved version in a new request, including the title HR submitted.
+  await page.reload();
+  await expect(mine.getByText(fa.status.version.approved, { exact: true })).toBeVisible();
   await expect(card(page, "نامه‌ی خوش‌آمد").getByText(/در حال استفاده: نسخه‌ی .+ شما/)).toBeVisible();
 });
 
