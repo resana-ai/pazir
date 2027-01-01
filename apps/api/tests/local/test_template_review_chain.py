@@ -6,7 +6,8 @@ from typing import Any
 
 import pytest
 from fastapi import FastAPI
-from httpx import AsyncClient
+from httpx import ASGITransport, AsyncClient, Response
+from starlette.types import Message, Receive, Scope, Send
 
 from pazira_api.catalog import BASE_TEMPLATES, LETTER_TEMPLATES
 from pazira_api.security import Principal
@@ -46,6 +47,55 @@ async def draft(client: AsyncClient) -> str:
     created = await client.post("/v1/contract-templates", json={"base_template_id": base["id"]})
     assert created.status_code == 201, created.text
     return f"/v1/template-versions/{created.json()['versions'][0]['id']}"
+
+
+@pytest.mark.parametrize("keyed", [False, True])
+async def test_next_draft_can_start_as_soon_as_approval_succeeds(
+    client: AsyncClient, login: Any, reviewers: set[str], app: FastAPI, keyed: bool
+) -> None:
+    url = await draft(client)
+    submitted = await client.post(f"{url}/submit-review")
+    assert submitted.status_code == 200, submitted.text
+    versions = f"/v1/contract-templates/{submitted.json()['template_id']}/versions"
+    login("manager")
+    first = await client.post(
+        f"{url}/approve", json={}, headers={"If-Match": submitted.headers["etag"]}
+    )
+    assert first.status_code == 200, first.text
+    assert first.json()["status"] == "in_review"
+    assert first.json()["approvals_received"] == 1
+    login("owner")
+    assert (await client.post(versions)).status_code == 409
+
+    # Waiting for the full ASGI call would also wait for cleanup and hide the race.
+    next_drafts: list[Response] = []
+
+    async def observe(scope: Scope, receive: Receive, send: Send) -> None:
+        async def publish(message: Message) -> None:
+            if message["type"] == "http.response.start" and message["status"] == 200:
+                login("owner")
+                next_drafts.append(await client.post(versions))
+            await send(message)
+
+        await app(scope, receive, publish)
+
+    login("colleague")
+    headers = {"If-Match": first.headers["etag"]}
+    if keyed:
+        headers["Idempotency-Key"] = "approve-" + first.json()["id"]
+    async with AsyncClient(
+        transport=ASGITransport(app=observe), base_url=client.base_url, headers=client.headers
+    ) as reviewer:
+        final = await reviewer.post(f"{url}/approve", json={}, headers=headers)
+    assert final.status_code == 200, final.text
+    assert final.json()["status"] == "approved"
+    assert final.json()["approved_by"] == "colleague"
+    assert final.json()["approvals_received"] == 2
+    [created] = next_drafts
+    assert created.status_code == 201, created.text
+    assert created.json()["number"] == 2
+    assert created.json()["status"] == "draft"
+    assert (await client.post(versions)).status_code == 409
 
 
 async def test_stock_wording_matches_the_unreviewed_source(client: AsyncClient, login: Any) -> None:
