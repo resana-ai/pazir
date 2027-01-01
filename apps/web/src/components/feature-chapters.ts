@@ -11,6 +11,16 @@ export const chapters = [
     "fa": "افزودن نیروی جدید"
   },
   {
+    "id": "onboarding-calendar",
+    "en": "Plan around first days and deadlines",
+    "fa": "روزهای شروع و مهلت‌ها را کنار هم ببینید"
+  },
+  {
+    "id": "change-first-day",
+    "en": "Review a change to the first day",
+    "fa": "تغییر روز شروع را پیش از ثبت بررسی کنید"
+  },
+  {
     "id": "first-week-assistant",
     "en": "Preview onboarding with Copilot",
     "fa": "پیش‌نمایش ورود با دستیار"

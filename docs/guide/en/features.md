@@ -10,6 +10,8 @@ A new colleague starts on Saturday. Import the confirmed hire or enter it once, 
 | --- | --- |
 | [Confirm an accepted hire](features.md#topic-hire-intake) | HR opens Drafts after a connected hiring product records a hire with permission to share details. |
 | [Add a new hire](features.md#topic-manual-hire) | HR starts in New hires → New hire with verified contact details and a start date. |
+| [Plan around first days and deadlines](features.md#topic-onboarding-calendar) | Open Calendar with access to the new hires you coordinate. Use the month arrows to find the first working week of a new group. |
+| [Review a change to the first day](features.md#topic-change-first-day) | In New hires, open an active record you can edit. On Overview, compare the current start date with the one agreed with the new hire. |
 | [Preview onboarding with Copilot](features.md#topic-first-week-assistant) | HR opens the dashboard with an organization linked to Resana and access to onboarding templates. |
 | [Review first-week blockers](features.md#topic-week-one) | HR or the hire’s manager opens New hires → Person → Tasks with a start date on file. |
 | [Record and close a follow-up](features.md#topic-task-follow-up) | HR and managers can add a reminder from a hire’s Tasks tab. Assignees can open individual work from My tasks. |
@@ -99,6 +101,79 @@ Use the record to review outstanding requirements. Send the portal invitation on
 - [`pazira.get_new_hire_team`](../../../apps/web/public/reference/index.html?lang=en&product=pazira&section=tools&item=read+pazira.get_new_hire_team)
 
 [Interactive chapter](../../explore.html?lang=en#guide/manual-hire) · [All features](features.md)
+
+<a id="topic-onboarding-calendar"></a>
+
+## Plan around first days and deadlines
+
+<p align="center"><img src="../figures/guide-onboarding-calendar.svg" alt="Plan around first days and deadlines" width="496"></p>
+
+Open Calendar with access to the new hires you coordinate. Use the month arrows to find the first working week of a new group.
+
+### Steps
+
+1. Select First day to find incoming colleagues.
+2. Compare those dates with Tasks due, then check Signing deadline, Check-in and End of probation.
+3. Open the relevant record to see which task or agreement is still outstanding.
+
+### Worked example
+
+Ava joins on Saturday. Her manager filters the month to first days and due tasks, then checks whether Friday’s equipment handoff leaves someone available to receive the laptop.
+
+Compare the date on Ava’s record with the first-day entry. In the downloaded file, verify the day and the event type before importing it into the team calendar.
+
+### Check the result
+
+Use Add to my calendar to export the selected events as an iCalendar file. Check the month and event types first. Importing the file creates a snapshot in your calendar application.
+
+> **Field note**
+>
+> Refresh the export after a date change. Importing the same file twice may create duplicate events in your calendar application.
+
+### Related API operations and tools
+
+- [`GET /v1/calendar`](../../../apps/web/public/reference/index.html?lang=en&product=pazira&section=api&item=get+%2Fv1%2Fcalendar)
+- [`GET /v1/calendar.ics`](../../../apps/web/public/reference/index.html?lang=en&product=pazira&section=api&item=get+%2Fv1%2Fcalendar.ics)
+- [`pazira.get_calendar`](../../../apps/web/public/reference/index.html?lang=en&product=pazira&section=tools&item=read+pazira.get_calendar)
+
+[Interactive chapter](../../explore.html?lang=en#guide/onboarding-calendar) · [All features](features.md)
+
+<a id="topic-change-first-day"></a>
+
+## Review a change to the first day
+
+<p align="center"><img src="../figures/guide-change-first-day.svg" alt="Review a change to the first day" width="496"></p>
+
+In New hires, open an active record you can edit. On Overview, compare the current start date with the one agreed with the new hire.
+
+### Steps
+
+1. Under Move the first day, choose the proposed date or Postpone seven days.
+2. Select Review first week.
+3. Inspect changes to relative deadlines and reminders, then review fixed appointments, completed tasks and signed terms.
+
+### Worked example
+
+A designer will arrive one week later. Review which equipment deadlines move with the start date and which induction appointments still fall in the original week.
+
+Compare the preview with the saved Overview and Calendar. Completed tasks should stay complete. Follow up on each fixed appointment separately.
+
+### Check the result
+
+Confirm date change only after resolving any conflicts. A signed contract keeps its own date. If someone updated the record after your preview, refresh the record and review the new schedule again.
+
+> **Field note**
+>
+> An API client first requests a preview. Its confirmation must use the preview digest and the matching record version in If-Match. Review again if either changes.
+
+### Related API operations and tools
+
+- [`GET /v1/new-hires/{new_hire_id}`](../../../apps/web/public/reference/index.html?lang=en&product=pazira&section=api&item=get+%2Fv1%2Fnew-hires%2F%7Bnew_hire_id%7D)
+- [`POST /v1/new-hires/{new_hire_id}/start-date`](../../../apps/web/public/reference/index.html?lang=en&product=pazira&section=api&item=post+%2Fv1%2Fnew-hires%2F%7Bnew_hire_id%7D%2Fstart-date)
+- [`pazira.get_first_week_plan`](../../../apps/web/public/reference/index.html?lang=en&product=pazira&section=tools&item=read+pazira.get_first_week_plan)
+- [`pazira.get_calendar`](../../../apps/web/public/reference/index.html?lang=en&product=pazira&section=tools&item=read+pazira.get_calendar)
+
+[Interactive chapter](../../explore.html?lang=en#guide/change-first-day) · [All features](features.md)
 
 <a id="topic-first-week-assistant"></a>
 

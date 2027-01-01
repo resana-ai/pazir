@@ -7,7 +7,7 @@
 Pazira turns an accepted offer into a practical onboarding plan. Assign a person and a due date to each handoff, review the paperwork and ask the assistant what still stands between a new colleague and a smooth first week.
 
 <p align="center">
-<a href="docs/guide/en/features.md"><img src="docs/guide/badges/features.svg" alt="12 Guides" height="28"></a>
+<a href="docs/guide/en/features.md"><img src="docs/guide/badges/features.svg" alt="14 Guides" height="28"></a>
 <a href="docs/guide/en/interfaces.md#http-operations"><img src="docs/guide/badges/interfaces.svg" alt="195 API" height="28"></a>
 <a href="docs/guide/en/agents.md#registered-workflows"><img src="docs/guide/badges/agents.svg" alt="2 Workflows" height="28"></a>
 <a href="docs/guide/en/interfaces.md#mcp-tools"><img src="docs/guide/badges/tools.svg" alt="66 MCP tools" height="28"></a>
@@ -22,7 +22,7 @@ Pazira turns an accepted offer into a practical onboarding plan. Assign a person
 </p>
 
 <p align="center">
-<a href="docs/guide/en/index.md">Start here</a> · <a href="docs/guide/en/features.md">Features</a> · <a href="docs/guide/en/agents.md">AI agents</a> · <a href="docs/guide/en/deployment.md#deploy-kubernetes">Kubernetes</a> · <a href="docs/guide/en/deployment.md#deploy-infrastructure">OpenTofu &amp; Terraform</a> · <a href="docs/guide/en/interfaces.md">API and MCP</a> · <a href="docs/explore.html">Interactive manual</a>
+<a href="docs/guide/en/index.md">Start here</a> · <a href="docs/guide/en/features.md">Features</a> · <a href="docs/guide/en/agents.md">AI agents</a> · <a href="docs/guide/en/deployment.md#deploy-kubernetes">Kubernetes</a> · <a href="docs/guide/en/deployment.md#deploy-infrastructure">OpenTofu &amp; Terraform</a> · <a href="docs/guide/en/interfaces.md">API and MCP</a> · <a href="docs/explore.html">Interactive manual (open from checkout)</a>
 </p>
 
 <p align="center">
@@ -48,7 +48,9 @@ Give every new hire a first week with clear owners and dates. Onboarding — off
 
 A new colleague starts on Saturday. Import the confirmed hire or enter it once, select the onboarding journey and assign equipment, paperwork and the first check-in to named owners.
 
-![Pazira workspace in English](docs/images/workspace.png)
+**[Check which new hires are still in draft and who needs a review before day one.](docs/guide/en/features.md#topic-manual-hire)**
+
+![Check which new hires are still in draft and who needs a review before day one.](docs/images/workspace.png)
 
 ### Follow the workflow
 
@@ -60,7 +62,7 @@ A new colleague starts on Saturday. Import the confirmed hire or enter it once, 
 | 2 | [Review onboarding documents](docs/guide/en/features.md#topic-document-review) | Check the latest review status for every required document. |
 | 3 | [Review first-week blockers](docs/guide/en/features.md#topic-week-one) | Follow a waiting task back to its prerequisite and identify who can unblock it. |
 
-**[Track fifteen onboarding tasks by person, owner and due date.](docs/guide/en/features.md)**
+**[Track fifteen onboarding tasks by person, owner and due date.](docs/guide/en/features.md#topic-task-follow-up)**
 
 ![Track fifteen onboarding tasks by person, owner and due date.](docs/images/workflow.png)
 
@@ -69,15 +71,15 @@ A new colleague starts on Saturday. Import the confirmed hire or enter it once, 
 
 A new contract-template revision starts with two independent legal reviews by default. Reviewers need the legal reviewer role and template write permission. Editing, submitting and approving are distinct steps.
 
-**[Review eight tasks assigned to one new hire and see which are required.](docs/guide/en/features.md)**
+**[Review eight tasks assigned to one new hire and see which are required.](docs/guide/en/features.md#topic-week-one)**
 
 ![Review eight tasks assigned to one new hire and see which are required.](docs/images/detail.png)
 
-### Move a start date without losing a handoff
+### Plan the first week across the team
 
-Check the team calendar before changing a start date. Open the new hire’s record and preview which deadlines would move. Confirm the change only after reviewing the affected tasks.
+Compare first days with the tasks due before each start. If a date changes, check the revised deadlines against fixed appointments and signed terms before confirming it.
 
-**[Plan a month around eight start dates and the tasks due around them.](docs/guide/en/features.md)**
+**[Plan a month around eight start dates and the tasks due around them.](docs/guide/en/features.md#topic-onboarding-calendar)**
 
 ![Plan a month around eight start dates and the tasks due around them.](docs/images/page.png)
 
@@ -124,9 +126,9 @@ sequenceDiagram
 > [!CAUTION]
 > Changing one clause can invalidate an earlier review. Compare the exact revision being sent with the revision each reviewer approved.
 
-**[Check first-day readiness and preview a revised start date.](docs/guide/en/features.md)**
+**[Check first-day readiness before proposing a later start for Ava Carter.](docs/guide/en/features.md#topic-change-first-day)**
 
-![Check first-day readiness and preview a revised start date.](docs/images/context.png)
+![Check first-day readiness before proposing a later start for Ava Carter.](docs/images/context.png)
 
 ## System design
 
@@ -156,7 +158,7 @@ flowchart LR
 
 </details>
 
-**195 documented HTTP operations** · **66 MCP tools** · **2 guided workflows** · **12 feature guides**
+**195 documented HTTP operations** · **66 MCP tools** · **2 guided workflows** · **14 feature guides**
 
 Use the [interface inventory](docs/guide/en/interfaces.md) to identify the operation and its product. The [interactive reference](apps/web/public/reference/index.html) includes the exported request and response definitions. A registered tool still needs the relevant user's access and an enabled product.
 
