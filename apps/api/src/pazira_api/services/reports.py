@@ -12,6 +12,7 @@ from typing import Any
 
 from sqlalchemy import func, select
 
+from pazira_api.domain.calendar import tehran_today
 from pazira_api.domain.checkins import aggregate
 from pazira_api.errors import Problem
 from pazira_api.models import (
@@ -72,7 +73,7 @@ async def _overview(ctx: Ctx, hires: list[NewHire], ids: list[str]) -> dict[str,
     ready_on_day_one = [
         h
         for h in started
-        if h.contract_signed_at is not None and h.contract_signed_at.date() <= h.start_date
+        if h.contract_signed_at is not None and tehran_today(h.contract_signed_at) <= h.start_date
     ]
     accepted_to_signed = [
         (h.contract_signed_at - (h.offer_accepted_at or h.invited_at or h.created_at)).days
@@ -145,7 +146,7 @@ async def _tasks(ctx: Ctx, hires: list[NewHire], ids: list[str]) -> dict[str, An
 
     def on_time(items: list[Task]) -> float | None:
         closed = [
-            (t.completed_at.date(), t.due_date)
+            (tehran_today(t.completed_at), t.due_date)
             for t in items
             if t.status == "done" and t.completed_at is not None and t.due_date is not None
         ]
@@ -183,7 +184,7 @@ async def _probation(ctx: Ctx, hires: list[NewHire], ids: list[str]) -> dict[str
     ).all()
     names = {h.id: h.name_fa for h in hires}
     decided = [r for r in reviews if r.decided_at]
-    on_time = [r for r in decided if r.decided_at and r.decided_at.date() <= r.due_date]
+    on_time = [r for r in decided if r.decided_at and tehran_today(r.decided_at) <= r.due_date]
     return {
         "upcoming": [
             {

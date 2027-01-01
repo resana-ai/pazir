@@ -7,7 +7,7 @@ from typing import Any
 from sqlalchemy import and_, func, select, update
 from sqlalchemy.dialects.postgresql import insert
 
-from pazira_api.domain.calendar import tehran_today
+from pazira_api.domain.calendar import TEHRAN, tehran_today
 from pazira_api.domain.journey import DocumentSnapshot, JourneySnapshot, TaskSnapshot, plan
 from pazira_api.domain.lifecycle import DomainError, ensure
 from pazira_api.domain.onboarding import People, materialize
@@ -275,7 +275,7 @@ async def check_onboarding_complete(ctx: Ctx, hire: NewHire) -> bool:
             Task.new_hire_id == hire.id,
             Task.required.is_(True),
             Task.status.in_(("done", "skipped")),
-            func.date(Task.completed_at) <= Task.due_date,
+            func.date(func.timezone(TEHRAN.key, Task.completed_at)) <= Task.due_date,
         )
     )
     hire.onboarding_completed_at = ctx.now
