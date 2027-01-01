@@ -1,23 +1,41 @@
 #!/usr/bin/env bash
 # Exercise the image addressed by the immutable receipt on its native runner.
 # The standalone server and its probe communicate only over container loopback.
+set +x
 set -euo pipefail
-: "${REFERENCE:?missing digest reference}" "${ARCH:?missing architecture}"
-[[ "$REFERENCE" =~ ^ghcr\.io/[a-z0-9./_-]+@sha256:[0-9a-f]{64}$ ]]
+: "${COMPONENT:?missing application name}" "${ARCH:?missing architecture}"
 [[ "$ARCH" == amd64 || "$ARCH" == arm64 ]]
-case "${COMPONENT:?missing application name}" in
-  portal) route=/welcome/api/healthz ;;
-  web) route=/api/healthz ;;
-  *) echo "Unknown application name" >&2; exit 1 ;;
+case "$COMPONENT" in
+  web|portal) ;;
+  *) echo "Unknown web application" >&2; exit 1 ;;
 esac
-docker pull --platform "linux/$ARCH" "$REFERENCE"
-container="$(docker run -d --network none --platform "linux/$ARCH" "$REFERENCE")"
-trap 'docker rm -f "$container" > /dev/null' EXIT
-docker exec -i -e "EXPECTED_ARCH=$ARCH" -e "HEALTH_ROUTE=$route" "$container" node - <<'NODE'
+if [[ $# == 1 && "$1" == --built ]]; then
+  [[ "${GITHUB_SHA:-}" =~ ^[0-9a-f]{40}$ ]]
+  image="ci/$COMPONENT:$GITHUB_SHA"
+else
+  [[ $# == 0 && "${REFERENCE:-}" =~ ^ghcr\.io/[a-z0-9./_-]+@sha256:[0-9a-f]{64}$ ]]
+  image="$REFERENCE"
+  docker pull --platform "linux/$ARCH" "$image"
+fi
+
+start() {
+  local opts=(--env ENVIRONMENT=production)
+  local url="https://$COMPONENT.pazira.example.invalid"
+  SESSION_SECRET=$(openssl rand -hex 32)
+  export SESSION_SECRET
+  opts+=(--env "APP_URL=$url" --env SESSION_SECRET)
+  docker run -d --pull=never --network none --platform "linux/$ARCH" "${opts[@]}" "$image"
+}
+container=$(start)
+trap 'docker rm -f "$container" >/dev/null' EXIT
+route=/api/healthz
+if [[ "$COMPONENT" == portal ]]; then route=/welcome/api/healthz; fi
+if docker exec -i -e "EXPECTED_ARCH=$ARCH" -e "HEALTH_ROUTE=$route" "$container" node - <<'NODE'
 const assert = require("node:assert/strict");
 const { setTimeout: pause } = require("node:timers/promises");
 
 async function check() {
+  assert.equal(process.env.ENVIRONMENT, "production");
   assert.equal(process.arch, process.env.EXPECTED_ARCH === "arm64" ? "arm64" : "x64");
   const url = "http://127.0.0.1:3000" + process.env.HEALTH_ROUTE;
   for (let attempt = 0; attempt < 45; attempt++) {
@@ -37,3 +55,8 @@ check().catch(error => {
   process.exitCode = 1;
 });
 NODE
+then
+  exit 0
+fi
+docker inspect --format 'Standalone service {{.State.Status}} (exit {{.State.ExitCode}}, OOM {{.State.OOMKilled}})' "$container" >&2
+exit 1
