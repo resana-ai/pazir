@@ -21,36 +21,51 @@ IfMatch = Annotated[
 ]
 ETAG_ERRORS = problem_responses(412, 428)
 
-NewHiresRead = Annotated[Ctx, Depends(org_ctx("pazira.new_hires:read"))]
-NewHiresWrite = Annotated[Ctx, Depends(org_ctx("pazira.new_hires:write"))]
-NewHiresHuman = Annotated[Ctx, Depends(org_ctx("pazira.new_hires:write", human_only=True))]
-TemplatesRead = Annotated[Ctx, Depends(org_ctx("pazira.templates:read"))]
+# Each handler returns materialized output. Finish the transaction before the first byte
+# is sent so a follow-up request can use the result and commit errors can still be reported.
+NewHiresRead = Annotated[Ctx, Depends(org_ctx("pazira.new_hires:read"), scope="function")]
+NewHiresWrite = Annotated[Ctx, Depends(org_ctx("pazira.new_hires:write"), scope="function")]
+NewHiresHuman = Annotated[
+    Ctx, Depends(org_ctx("pazira.new_hires:write", human_only=True), scope="function")
+]
+TemplatesRead = Annotated[Ctx, Depends(org_ctx("pazira.templates:read"), scope="function")]
 TemplatesWrite = Annotated[Ctx, Depends(org_ctx("pazira.templates:write"), scope="function")]
-ContractsRead = Annotated[Ctx, Depends(org_ctx("pazira.contracts:read"))]
-ContractsWrite = Annotated[Ctx, Depends(org_ctx("pazira.contracts:write"))]
-ContractsHuman = Annotated[Ctx, Depends(org_ctx("pazira.contracts:write", human_only=True))]
-DocumentsRead = Annotated[Ctx, Depends(org_ctx("pazira.documents:read"))]
-DocumentsWrite = Annotated[Ctx, Depends(org_ctx("pazira.documents:write"))]
-DocumentsHuman = Annotated[Ctx, Depends(org_ctx("pazira.documents:read", human_only=True))]
-TasksRead = Annotated[Ctx, Depends(org_ctx("pazira.tasks:read"))]
-TasksWrite = Annotated[Ctx, Depends(org_ctx("pazira.tasks:write"))]
-CheckinsRead = Annotated[Ctx, Depends(org_ctx("pazira.checkins:read"))]
-CheckinsWrite = Annotated[Ctx, Depends(org_ctx("pazira.checkins:write"))]
-ProbationRead = Annotated[Ctx, Depends(org_ctx("pazira.probation:read"))]
-ProbationWrite = Annotated[Ctx, Depends(org_ctx("pazira.probation:write"))]
-ProbationHuman = Annotated[Ctx, Depends(org_ctx("pazira.probation:write", human_only=True))]
-ReportsRead = Annotated[Ctx, Depends(org_ctx("pazira.reports:read"))]
-SettingsRead = Annotated[Ctx, Depends(org_ctx("pazira.settings:read"))]
-SettingsWrite = Annotated[Ctx, Depends(org_ctx("pazira.settings:write"))]
-SettingsHuman = Annotated[Ctx, Depends(org_ctx("pazira.settings:write", human_only=True))]
-PortalRead = Annotated[PortalCtx, Depends(portal_ctx("pazira.portal:read"))]
-PortalWrite = Annotated[PortalCtx, Depends(portal_ctx("pazira.portal:write"))]
-PortalNoConsentRead = Annotated[PortalCtx, Depends(portal_ctx("pazira.portal:read", consent=False))]
+ContractsRead = Annotated[Ctx, Depends(org_ctx("pazira.contracts:read"), scope="function")]
+ContractsWrite = Annotated[Ctx, Depends(org_ctx("pazira.contracts:write"), scope="function")]
+ContractsHuman = Annotated[
+    Ctx, Depends(org_ctx("pazira.contracts:write", human_only=True), scope="function")
+]
+DocumentsRead = Annotated[Ctx, Depends(org_ctx("pazira.documents:read"), scope="function")]
+DocumentsWrite = Annotated[Ctx, Depends(org_ctx("pazira.documents:write"), scope="function")]
+DocumentsHuman = Annotated[
+    Ctx, Depends(org_ctx("pazira.documents:read", human_only=True), scope="function")
+]
+TasksRead = Annotated[Ctx, Depends(org_ctx("pazira.tasks:read"), scope="function")]
+TasksWrite = Annotated[Ctx, Depends(org_ctx("pazira.tasks:write"), scope="function")]
+CheckinsRead = Annotated[Ctx, Depends(org_ctx("pazira.checkins:read"), scope="function")]
+CheckinsWrite = Annotated[Ctx, Depends(org_ctx("pazira.checkins:write"), scope="function")]
+ProbationRead = Annotated[Ctx, Depends(org_ctx("pazira.probation:read"), scope="function")]
+ProbationWrite = Annotated[Ctx, Depends(org_ctx("pazira.probation:write"), scope="function")]
+ProbationHuman = Annotated[
+    Ctx, Depends(org_ctx("pazira.probation:write", human_only=True), scope="function")
+]
+ReportsRead = Annotated[Ctx, Depends(org_ctx("pazira.reports:read"), scope="function")]
+SettingsRead = Annotated[Ctx, Depends(org_ctx("pazira.settings:read"), scope="function")]
+SettingsWrite = Annotated[Ctx, Depends(org_ctx("pazira.settings:write"), scope="function")]
+SettingsHuman = Annotated[
+    Ctx, Depends(org_ctx("pazira.settings:write", human_only=True), scope="function")
+]
+PortalRead = Annotated[PortalCtx, Depends(portal_ctx("pazira.portal:read"), scope="function")]
+PortalWrite = Annotated[PortalCtx, Depends(portal_ctx("pazira.portal:write"), scope="function")]
+PortalNoConsentRead = Annotated[
+    PortalCtx, Depends(portal_ctx("pazira.portal:read", consent=False), scope="function")
+]
 PortalNoConsentWrite = Annotated[
     PortalCtx, Depends(portal_ctx("pazira.portal:write", consent=False), scope="function")
 ]
 PortalUnclaimed = Annotated[
-    PortalCtx, Depends(portal_ctx("pazira.portal:write", consent=False, claimed=False))
+    PortalCtx,
+    Depends(portal_ctx("pazira.portal:write", consent=False, claimed=False), scope="function"),
 ]
 
 
