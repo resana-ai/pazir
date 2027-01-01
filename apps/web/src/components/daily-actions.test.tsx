@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import { describe, expect, it } from "vitest";
 
@@ -35,6 +35,51 @@ function pick(field: RegExp, iso: string) {
 }
 
 describe("Daily action lists", () => {
+  it.each(["en", "fa"])("returns from advanced filters without clearing choices in %s", (locale) => {
+    show(locale);
+    const fa = locale === "fa";
+    const trigger = screen.getByRole("button", { name: fa ? "فیلترهای پیشرفته" : "Advanced filters" });
+    fireEvent.click(trigger);
+    const order = screen.getByRole("combobox");
+    order.focus();
+    fireEvent.change(order, { target: { value: "title" } });
+    expect(fireEvent.keyDown(order, { key: "Escape" })).toBe(false);
+    expect(document.activeElement).toBe(trigger);
+    expect(trigger.getAttribute("aria-expanded")).toBe("false");
+    expect(fireEvent.keyDown(trigger, { key: "Escape" })).toBe(true);
+    fireEvent.click(trigger);
+    expect((screen.getByRole("combobox") as HTMLSelectElement).value).toBe("title");
+    const reset = screen.getByRole("button", { name: fa ? "حذف همهٔ فیلترها" : "Reset filters" });
+    reset.focus();
+    fireEvent.click(reset);
+    expect(document.activeElement).toBe(trigger);
+    expect((screen.getByRole("combobox") as HTMLSelectElement).value).toBe("");
+    const search = screen.getByRole("searchbox");
+    fireEvent.change(search, { target: { value: "name 0" } });
+    const remove = screen.getByRole("button", { name: fa ? "حذف name 0" : "Remove name 0" });
+    remove.focus();
+    fireEvent.click(remove);
+    expect(document.activeElement).toBe(trigger);
+    expect(screen.getAllByRole("link")).toHaveLength(4);
+  });
+
+  it("closes the calendar first and keeps the filter controls available", async () => {
+    show("en");
+    const trigger = screen.getByRole("button", { name: "Advanced filters" });
+    fireEvent.click(trigger);
+    const calendar = screen.getByLabelText(/Date · From/, { selector: "button" });
+    fireEvent.click(calendar);
+    fireEvent.keyDown(await screen.findByRole("grid"), { key: "Escape" });
+    await waitFor(() => {
+      expect(screen.queryByRole("grid")).toBeNull();
+      expect(document.activeElement).toBe(calendar);
+    });
+    expect(trigger.getAttribute("aria-expanded")).toBe("true");
+    fireEvent.keyDown(calendar, { key: "Escape" });
+    expect(trigger.getAttribute("aria-expanded")).toBe("false");
+    expect(document.activeElement).toBe(trigger);
+  });
+
   it("starts on the first useful list and resets pagination when switching", () => {
     show("en");
     expect(screen.getAllByRole("link")).toHaveLength(4);

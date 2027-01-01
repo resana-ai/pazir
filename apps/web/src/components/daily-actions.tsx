@@ -13,7 +13,7 @@ import {
   X,
 } from "lucide-react";
 import { useLocale } from "next-intl";
-import { useId, useState } from "react";
+import { type KeyboardEvent, useId, useRef, useState } from "react";
 
 import { routing } from "@/i18n/routing";
 
@@ -129,6 +129,19 @@ export function DailyActions({ heading, groups }: { heading: string; groups: Act
   const [filters, setFilters] = useState(blank);
   const [expanded, setExpanded] = useState(false);
   const filterId = useId();
+  const trigger = useRef<HTMLButtonElement>(null);
+  function dismiss(event: KeyboardEvent<HTMLElement>) {
+    if (!expanded || event.key !== "Escape" || event.defaultPrevented) return;
+    if (!(event.target instanceof Node) || !event.currentTarget.contains(event.target)) return;
+    event.preventDefault();
+    event.stopPropagation();
+    setExpanded(false);
+    trigger.current?.focus();
+  }
+  function clearFilter(remove: () => void) {
+    remove();
+    trigger.current?.focus();
+  }
   function update(changes: Partial<Filters>) {
     setPage(0);
     setFilters((before) => ({ ...before, ...changes }));
@@ -222,8 +235,10 @@ export function DailyActions({ heading, groups }: { heading: string; groups: Act
             </label>
             <button
               type="button"
+              ref={trigger}
               aria-expanded={expanded}
               aria-controls={filterId}
+              onKeyDown={dismiss}
               onClick={() => setExpanded(!expanded)}
             >
               <SlidersHorizontal size={16} aria-hidden />
@@ -235,7 +250,7 @@ export function DailyActions({ heading, groups }: { heading: string; groups: Act
               {fa ? "مورد" : "loaded"}
             </span>
           </div>
-          <div className="daily-criteria" id={filterId} hidden={!expanded}>
+          <div className="daily-criteria" id={filterId} hidden={!expanded} onKeyDown={dismiss}>
             {Array.from(criteria, ([name, values]) => (
               <label key={name}>
                 {name}
@@ -283,12 +298,17 @@ export function DailyActions({ heading, groups }: { heading: string; groups: Act
           {anyFilter && (
             <div className="daily-chips">
               {chipList.map(([value, clear], index) => (
-                <button type="button" key={index} onClick={clear} aria-label={(fa ? "حذف " : "Remove ") + value}>
+                <button
+                  type="button"
+                  key={index}
+                  onClick={() => clearFilter(clear)}
+                  aria-label={(fa ? "حذف " : "Remove ") + value}
+                >
                   <bdi>{value}</bdi>
                   <X size={14} aria-hidden />
                 </button>
               ))}
-              <button type="button" className="daily-reset" onClick={() => update(blank)}>
+              <button type="button" className="daily-reset" onClick={() => clearFilter(() => update(blank))}>
                 <RotateCcw size={14} aria-hidden />
                 {fa ? "حذف همهٔ فیلترها" : "Reset filters"}
               </button>
