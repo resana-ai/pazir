@@ -15,7 +15,7 @@ from sqlalchemy import select
 from pazira_api.domain.lifecycle import DomainError
 from pazira_api.domain.probation import DecisionPolicy, Vote, check_vote, is_final, outcome_of
 from pazira_api.errors import Problem
-from pazira_api.models import Contract, NewHire, ProbationReview, TemplateVersion
+from pazira_api.models import Contract, Letter, NewHire, ProbationReview, TemplateVersion
 from pazira_api.services import letters, lifecycle, notify
 from pazira_api.services import settings as org
 from pazira_api.services.context import Ctx
@@ -86,6 +86,20 @@ async def policy(ctx: Ctx, review: ProbationReview) -> DecisionPolicy:
     )
 
 
+async def _published_letter(ctx: Ctx, review: ProbationReview) -> Letter | None:
+    if not review.letter_id:
+        return None
+    letter = await ctx.session.get(Letter, review.letter_id)
+    if (
+        letter is None
+        or letter.tenant_id != ctx.tenant_id
+        or letter.new_hire_id != review.new_hire_id
+        or letter.published_at is None
+    ):
+        return None
+    return letter
+
+
 async def detail(ctx: Ctx, review: ProbationReview, hire: NewHire) -> dict[str, Any]:
     """With the template's legal guidance for each option, next to the form."""
     contract = await ctx.session.get(Contract, review.contract_id)
@@ -95,6 +109,8 @@ async def detail(ctx: Ctx, review: ProbationReview, hire: NewHire) -> dict[str, 
         guidance = (version.guidance or {}).get("probation", {}) if version else {}
     rules = await policy(ctx, review)
     form = (review.form or {}).get("data_cipher")
+    letter = await _published_letter(ctx, review)
+    kind = LETTER_KIND.get(review.decision or "extend")
     return {
         "id": review.id,
         "new_hire_id": hire.id,
@@ -117,6 +133,7 @@ async def detail(ctx: Ctx, review: ProbationReview, hire: NewHire) -> dict[str, 
                 "decision": v["decision"],
                 "at": v["at"],
                 "user_id": v["user_id"] if ctx.access.hr else None,
+                **({"extend_until": v.get("extend_until")} if v["decision"] == "extend" else {}),
             }
             for v in review.votes
         ],
@@ -127,7 +144,7 @@ async def detail(ctx: Ctx, review: ProbationReview, hire: NewHire) -> dict[str, 
         "allow_extension": rules.allow_extension,
         "max_extension_days": rules.max_extension_days,
         "guidance": guidance,
-        "letter_id": review.letter_id,
+        "letter_id": letter.id if letter and letter.kind == kind else None,
         "version": review.version,
     }
 
@@ -241,6 +258,8 @@ async def decide(
 async def _finalize(
     ctx: Ctx, review: ProbationReview, hire: NewHire, decision: str, extend_until: date | None
 ) -> dict[str, Any]:
+    # Keep previous letters in the personnel file. Each new decision needs its own letter.
+    review.letter_id = None
     if decision == "extend" and extend_until is not None:
         review.extension_until = extend_until
         review.due_date = extend_until
@@ -283,13 +302,29 @@ async def _finalize(
     return {"status": "recorded", "final": True, "outcome": outcome}
 
 
-async def issue_letter(ctx: Ctx, review: ProbationReview, hire: NewHire) -> Any:
+async def issue_letter(ctx: Ctx, review: ProbationReview, hire: NewHire) -> Letter:
     """HR's act: the letter from the current template, published to the portal and email."""
     ctx.require_hr()
     decision = review.decision or ("extend" if review.extension_until else None)
     if decision is None:
         raise DomainError("invalid-transition", "There is no decision yet", 409)
-    values = {"extend_until": review.extension_until.isoformat()} if review.extension_until else {}
+    if review.letter_id:
+        existing = await _published_letter(ctx, review)
+        if existing and existing.kind == LETTER_KIND[decision]:
+            return existing
+        # Older completed reviews could still point to the preceding extension.
+        if not (
+            existing
+            and existing.kind == LETTER_KIND["extend"]
+            and review.extension_until
+            and review.decision
+        ):
+            raise DomainError("conflict", "The previous probation letter is unavailable", 409)
+    values = (
+        {"extend_until": review.extension_until.isoformat()}
+        if decision == "extend" and review.extension_until
+        else {}
+    )
     letter = await letters.issue(ctx, hire, LETTER_KIND[decision], values, publish=True)
     review.letter_id = letter.id
     review.version += 1
